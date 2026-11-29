@@ -264,12 +264,12 @@ cd yt-cluster-tests
 
 Now you can run an integration test that will locally create three copies of PostgreSQL, run them on different ports as if they were three independent cluster nodes, then run some tests and shut down all nodes.
 
-> Note: the `PG_VER` parameter specifies the PostgreSQL major version installed. Different Linux distributions have different PostgreSQL versions onboard, for example, Debian 12 comes with PostgreSQL 15 and Ubuntu 24.04 with 16; the container of `./docker.sh` has 14.
+> Note: the `PG_VER` parameter specifies the PostgreSQL major version installed. Different Linux distributions have different PostgreSQL versions onboard, for example, Debian 12 comes with PostgreSQL 15 and Ubuntu 24.04 with 16; the container of `./docker.sh` has 18.
 
 To run several nodes in parallel:
 
 ```shell
-cargo make --env PG_VER=14 --env CNT=3
+cargo make --env PG_VER=18 --env CNT=3
 ```
 
 To run an individual node with ID=$NODE_ID and psql:
@@ -337,18 +337,18 @@ In general, the script are executed in the following order:
 In three consoles, start a node with different `NID` by executing the following commands:
 
 ```shell
-cargo make --env PG_VER=14 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=1
+cargo make --env PG_VER=18 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=1
 ```
 ```shell
-cargo make --env PG_VER=14 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=2
+cargo make --env PG_VER=18 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=2
 ```
 ```shell
-cargo make --env PG_VER=14 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=3
+cargo make --env PG_VER=18 --makefile node.toml --env psql=1 --env YTSERV_BIN=$(./ytserv_locator.sh) --env NID=3
 ```
 
 ```shell
 #
-echo "PG_VER=14" > test.env
+echo "PG_VER=18" > test.env
 echo "psql=1" >> test.env
 echo "YTSERV_BIN=$(./ytserv_locator.sh)" >> test.env
 

@@ -5,8 +5,8 @@ the end-to-end suites below, against an instrumented ytserv and ytctl
 ([coverage.sh](coverage.sh) says what counts). Not counted: migrate and jepsen, whose
 counts are not collected. The coverage badge shows ytserv's figure.
 
-Written from [coverage.yaml](coverage.yaml): run 20261120-043256, measured 2026-11-20
-on ytserv 1.21.3, run result: pass. The first nightly with no new code measures
+Written from [coverage.yaml](coverage.yaml): run 20261128-040032, measured 2026-11-28
+on ytserv 1.21.7, run result: pass. The first nightly with no new code measures
 again, so the figures can be days behind the newest release.
 
 ## By crate
@@ -14,9 +14,9 @@ again, so the figures can be days behind the newest release.
 | Crate | Lines | Covered | By unit tests | By end-to-end suites |
 |---|--:|--:|--:|--:|
 | ytcluster-types | 1,122 | 94.7% | 90.6% | 31.1% |
-| ytctl | 26,938 | 78.0% | 75.4% | 9.4% |
-| ytserv | 70,987 | 94.0% | 82.1% | 45.6% |
-| **All** | **99,047** | **89.7%** | | |
+| ytctl | 27,170 | 78.1% | 75.5% | 9.4% |
+| ytserv | 73,941 | 93.6% | 82.0% | 45.1% |
+| **All** | **102,233** | **89.5%** | | |
 
 ## By suite
 
@@ -24,14 +24,17 @@ The share of all those lines each one ran alone. They overlap, so they do not ad
 
 | Suite | Lines it ran |
 |---|--:|
-| unit tests | 80.4% |
-| all end-to-end suites together | 35.6% |
+| unit tests | 80.3% |
+| all end-to-end suites together | 35.4% |
 | hier | 17.6% |
 | llm | 8.6% |
 | lxc | 9.2% |
-| rmc | 19.5% |
-| topo | 21.1% |
+| rmc | 17.9% |
+| topo | 20.9% |
 | topo-faults | 20.7% |
-| topo-membership | 18.5% |
-| topology | 25.4% |
-| topology-py | 15.5% |
+| topo-membership | 18.4% |
+| topology-1 | 15.3% |
+| topology-2 | 18.7% |
+| topology-3 | 18.1% |
+| topology-4 | 16.5% |
+| topology-py | 15.6% |

@@ -11,7 +11,7 @@ script = "echo Node ID must set && exit 1"
 
 [tasks.check_env]
 condition = { env_not_set = [ "PG_VER" ] }
-env = { "PG_VER" = "14" }
+env = { "PG_VER" = "18" }
 
 [tasks.check_single]
 condition = { env_not_set = [ "INIT" ] }
@@ -65,15 +65,20 @@ fi
 
 [tasks.check_yts_dir]
 condition = { env_not_set = [ "YTSERV_BIN" ] }
-#env = { "YTSERV_BIN" = "./ytserv_locator.sh" }
 script = [
 '''
 #!/bin/bash
+# Not set: the one the package installed, as Makefile.toml finds it. This task
+# used to test the unset variable itself, so a node started by this file alone
+# (the README's `--makefile node.toml --env NID=1 --env psql=1`) always stopped
+# here; the `yt` task below finds the same one.
+YTSERV_BIN=$(./ytserv_locator.sh)
 if [[ -x $YTSERV_BIN ]]
 then
   echo YTSERV_BIN: $YTSERV_BIN
 else
   echo NO YTSERV_BIN BINARY SET
+  echo set using --env YTSERV_BIN=path/to/ytserv, default search is /usr/local/bin/yt-cluster/ytserv*
   exit 1
 fi
 '''
@@ -117,7 +122,9 @@ fi
 
 sed -i 's/#listen_addresses/listen_addresses/' $wd/postgresql.conf
 echo "Starting Postgres at $wd..."
-$PG_PATH/postgres -k "$wd" -c yt.node="node$NID" -c max_prepared_transactions=100 -D "$wd" -p $port
+# the node by its uuid, as it_init.sql's N rows name it (ytserv refuses a name that is no uuid); its
+# data directory still says node$NID, which the process searches here and in close_wait.sh find
+$PG_PATH/postgres -k "$wd" -c yt.node="0000000${NID}-0000-4000-8000-00000000000${NID}" -c max_prepared_transactions=100 -D "$wd" -p $port
 '''
 ]
 
@@ -160,6 +167,8 @@ fi
 # queries `public.ytserv-glibc2_35`, which is a syntax error it retries
 # forever. `ytctl` passes `public.yt_config` in the packaged bootstrap; so
 # does this now.
+# no --env YTSERV_BIN and no node.env: the packaged one (check_yts_dir has checked it)
+YTSERV_BIN=${YTSERV_BIN:-$(./ytserv_locator.sh)}
 if [[ -f node.env ]]
 then
  # support node restart for testcases run by Makefile.toml

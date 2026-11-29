@@ -237,6 +237,11 @@ if [ -n "$run_dir" ]; then
 			# itself complete, and pulls nothing more
 			printf '%s\n' "$DV_SQL" | rh "timeout 30 docker exec -i yt-jepsen-$n psql -X -tA -U postgres -d app" \
 				> "$run_dir/docker/$n.dv.txt" 2>&1 || true
+			# and its files (docker/<node>.files.tgz): the WAL, a record's state - what it serves
+			# a pulling node as committed - which nothing above shows, and which goes with
+			# the containers
+			rh "timeout 60 docker exec yt-jepsen-$n tar -czf - -C /var/yt-cluster ." \
+				> "$run_dir/docker/$n.files.tgz" 2>/dev/null || true
 		done
 	fi
 	i=0

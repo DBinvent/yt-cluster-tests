@@ -15,12 +15,12 @@ VERBOSE = ""
 
 [tasks.check_env]
 condition = { env_not_set = [ "PG_VER" ] }
-env = { "PG_VER" = "14" }
+env = { "PG_VER" = "18" }
 script = [
 '''
 echo
 echo 'USE example (with defaults):'
-echo 'cargo make --env PG_VER=14 --env CNT=3'
+echo 'cargo make --env PG_VER=18 --env CNT=3'
 echo
 #echo 'cargo make --env YTPGXT=y build'
 #echo

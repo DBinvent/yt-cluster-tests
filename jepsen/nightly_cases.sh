@@ -10,6 +10,13 @@
 #   case 25  sequential + recon, rw, partition + kill + pause + packet, 300 s
 #
 #   jepsen/nightly_cases.sh [--deb FILE]      about 20 minutes, run.sh's --deb default
+#   JEPSEN_CASES="20 24" jepsen/nightly_cases.sh   only those cases (the nightly runs it in two halves)
+#
+# [todo-1] A case can run more than once: JEPSEN_REPEAT, `case=times` pairs, comma separated.
+# Unless set, case 2 runs 14 times while yt-cluster TODO.md 1 is open - an aborted write one node
+# kept, seen in case 2 once in 14 runs or fewer, so one run a night says little of its fix (1.21.6's
+# min_size_floor). About 35 minutes more; each run its own line, and a run whose copies differ keeps
+# every node's files (run.sh: docker/<node>.files.tgz). JEPSEN_REPEAT=2=1 runs it once again.
 #
 # Under the nightly's lock, as run.sh takes it: by hand it takes it once for the four
 # cases; the nightly holds it itself and sets JEPSEN_LOCKED. One line a case for the
@@ -49,17 +56,26 @@ CASES=(
 	"25|sequential + recon|strict|rw|$PKP,packet|300|--recon"
 )
 field() { sed -n "s/^  $1: //p" "$HERE/results.yaml" | head -1; }
+REPEAT="${JEPSEN_REPEAT:-2=14}"
+# times_of <case>: how many runs the case takes
+times_of() {
+	local p
+	for p in ${REPEAT//,/ }; do
+		[ "${p%%=*}" = "$1" ] && [[ "${p#*=}" =~ ^[1-9][0-9]*$ ]] && { echo "${p#*=}"; return; }
+	done
+	echo 1
+}
 
 # run_case <case> <judge> <workload> <nemesis> <seconds> <extra> <try>: one run -
 # 0 passed, 1 failed, 2 no data; DETAIL says what it found
 DETAIL=""
 run_case() {
-	local n="$1" judge="$2" w="$3" nem="$4" secs="$5" extra="$6" try="$7"
+	local n="$1" judge="$2" w="$3" nem="$4" secs="$5" extra="$6" try="$7" tag="${8:-}"
 	local verdict stuck div ll conv store anomalies writes=0 ok=1
 	rm -f "$HERE/results.yaml"
 	# shellcheck disable=SC2086
 	"$HERE/run.sh" ${DEB:+--deb "$DEB"} -- --workload "$w" --nemesis "$nem" --time-limit "$secs" \
-		"${COMMON[@]}" $extra > "$OUT/case$n.$try.out" 2>&1
+		"${COMMON[@]}" $extra > "$OUT/case$n$tag.$try.out" 2>&1
 	verdict="$(field verdict)"; stuck="$(field stuck)"; div="$(field divergence)"
 	ll="$(field leaderless)"; conv="$(field converged)"; store="$(field store)"; anomalies="$(field anomalies)"
 	if [ -n "$store" ] && [ -f "$HERE/$store/history.txt" ]; then
@@ -73,20 +89,27 @@ run_case() {
 	fi
 	[ "$judge" = eventual ] || [ "$verdict" = valid ] || ok=0
 	if [ "$ok" = 0 ]; then
-		[ -z "$store" ] || cp -a "$HERE/$store" "$OUT/case$n.store" 2>/dev/null
+		[ -z "$store" ] || cp -a "$HERE/$store" "$OUT/case$n$tag.store" 2>/dev/null
 		return 1
 	fi
 	return 0
 }
 
+# [split] JEPSEN_CASES: the cases to run, by number (the nightly's jepsen-1 and jepsen-2 halves);
+# empty, all four
+CASES_ASKED="${JEPSEN_CASES:-}"
 passed=0; failed=0
 for c in "${CASES[@]}"; do
 	IFS='|' read -r n cfg judge w nem secs extra <<<"$c"
-	name="case $n ($cfg, $w, ${nem//,/ + }, $secs s)"
+	[ -z "$CASES_ASKED" ] || case " $CASES_ASKED " in *" $n "*) ;; *) continue ;; esac
+	reps="$(times_of "$n")"
+	for r in $(seq 1 "$reps"); do
+	tag=""; name="case $n ($cfg, $w, ${nem//,/ + }, $secs s)"
+	if [ "$reps" -gt 1 ]; then tag=".r$r"; name="$name, run $r of $reps"; fi
 	echo "-- $(date -u +%T) $name"
 	try=1
 	while :; do
-		run_case "$n" "$judge" "$w" "$nem" "$secs" "$extra" "$try"; rc=$?
+		run_case "$n" "$judge" "$w" "$nem" "$secs" "$extra" "$try" "$tag"; rc=$?
 		[ "$rc" = 2 ] && [ "$try" -le 3 ] || break
 		echo "   no data: no write committed, nothing for Elle to check - again"
 		try=$((try + 1))
@@ -95,9 +118,10 @@ for c in "${CASES[@]}"; do
 		echo "  OK   $name: $DETAIL"
 		passed=$((passed + 1))
 	else
-		echo "  FAIL $name: $DETAIL$([ "$rc" = 2 ] && echo " - no data four times")$([ -d "$OUT/case$n.store" ] && echo " - store: $OUT/case$n.store")"
+		echo "  FAIL $name: $DETAIL$([ "$rc" = 2 ] && echo " - no data four times")$([ -d "$OUT/case$n$tag.store" ] && echo " - store: $OUT/case$n$tag.store")"
 		failed=$((failed + 1))
 	fi
+	done
 done
 echo "---- jepsen: $passed passed, $failed failed ----"
 [ "$failed" = 0 ]

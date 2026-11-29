@@ -40,14 +40,7 @@ checkout beside this repository (or `YTPROXY`); the libc of the image the binari
 program's (`LABAC_FK_PORT` 13333, `LABAC_HOST_PORT` 13380), and the scripts reach them at the
 host's address (`LABAC_ADDR`; unset, the first address the docker host says of itself).
 
-`host/` builds on signon 1.1 and schema_guard_tokio 2.5. Until they are published, a local
-`host/.cargo/config.toml` (not committed) points both at sibling checkouts:
-
-```toml
-[patch.crates-io]
-signon = { path = "../../../signon" }
-schema_guard_tokio = { path = "../../../schema_guard" }
-```
+`host/` builds on signon 1.1 and schema_guard_tokio 2.5, from crates.io.
 
 | script | what |
 |---|---|

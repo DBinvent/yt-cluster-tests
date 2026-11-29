@@ -39,7 +39,30 @@ case "$YX_GROUP" in
 	regular) export YX_SERVER_BIN=ytserv ;;
 	*) echo "YX_GROUP=$YX_GROUP: all, py or regular" >&2; exit 2 ;;
 esac
+# [split] YX_PART: the regular group in parts, each a fixture of its own (10_up first) and a
+# nightly suite of its own (topology-1 .. topology-4) - to rerun only a failed part, or run the
+# parts on docker hosts of their own at once (yt-cluster TODO 0). Empty: the whole group. Every
+# script starts from the fixture's config and a restarted cluster (pre_case), so a part needs
+# nothing of another. Balanced by the checks of the run of 2026-11-27 and the scripts' own times
+# (each step's line says its seconds): move a script between parts when one runs long
+TOPOLOGY_PARTS=4
+PART_1="12_ext_update.sh 15_setup.sh 20_flat.sh 30_az.sh 40_tier.sh 50_shard.sh 60_write_az.sh 70_reshape.sh 80_recon.sh 85_alert.sh 88_quiescent.sh 95_partition.sh 96_jsonb_merge.sh 96b_merge_more.sh 31_commit.sh"
+PART_2="38_sge_worker.sh 39_s3_blob.sh"
+PART_3="85b_module_rows.sh 86_schema_block.sh 87_node_block.sh 89_recover.sh 89b_recovery.sh 23_split.sh 93_etcd.sh 93b_etcd_upsert.sh 97_mpp.sh 98_skv_join.sh 29h_foreign_key_boundary.sh 29i_keyless_rows.sh 34b_doors.sh 34c_session_lock.sh 34d_colenc.sh 37_delta_retry.sh"
+PART_4="29_concurrent.sh 29b_flags_ab.sh 29c_parallel_apply.sh 29d_shard_lease.sh 29e_unique_boundary.sh 29f_table_collision.sh 29g_composite_unique.sh 29j_bson.sh 29k_composite_pk.sh 29l_cluster_lock.sh 99_peer_stream.sh 26_stage.sh 33_identity.sh 24_db_local.sh"
+export YX_PART="${YX_PART:-}"
+case "$YX_PART" in
+	'') ;;
+	[1-9]) [ "$YX_GROUP" = regular ] && [ "$YX_PART" -le "$TOPOLOGY_PARTS" ] || { echo "YX_PART=$YX_PART: 1 to $TOPOLOGY_PARTS, with YX_GROUP=regular" >&2; exit 2; } ;;
+	*) echo "YX_PART=$YX_PART: 1 to $TOPOLOGY_PARTS" >&2; exit 2 ;;
+esac
+in_part() { # <script>: in this part, or no part asked
+	[ -n "$YX_PART" ] || return 0
+	local v="PART_$YX_PART"
+	case " ${!v} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+}
 in_group() { # <script>: this run covers it
+	in_part "$1" || return 1
 	case "$YX_GROUP" in all) return 0 ;; esac
 	case " $PY_SCRIPTS " in
 		*" $1 "*) [ "$YX_GROUP" = py ] ;;
@@ -49,7 +72,7 @@ in_group() { # <script>: this run covers it
 
 exec > >(tee -a "$LOG") 2>&1
 echo "================================================================"
-echo "fixture A  started $(date -Is)  group: $YX_GROUP, nodes on $YX_SERVER_BIN"
+echo "fixture A  started $(date -Is)  group: $YX_GROUP${YX_PART:+, part $YX_PART of $TOPOLOGY_PARTS}, nodes on $YX_SERVER_BIN"
 echo "================================================================"
 
 rc=0
@@ -68,10 +91,11 @@ step() {
 	# [nightly] when it began on the docker host's clock, for its nodes' logs below
 	local t0; t0="$(YX_NO_SWEEP=1 bash -c 'source ./env.sh; rh "date +%s"' 2>/dev/null | tail -1)"
 	case "$t0" in ''|*[!0-9]*) t0="$(date +%s)" ;; esac
+	local s0=$SECONDS
 	if ./"$1"; then
-		echo "── $1: PASS"
+		echo "── $1: PASS ($((SECONDS - s0)) s)"
 	else
-		echo "── $1: FAIL (recorded; continuing per PLAN.md §4a)"
+		echo "── $1: FAIL ($((SECONDS - s0)) s; recorded; continuing per PLAN.md §4a)"
 		[ -z "${YX_FAIL_LOGS:-}" ] || YX_NO_SWEEP=1 bash -c 'source ./env.sh; save_node_logs "$0" "$1"' "$t0" "$1" || true
 		rc=1
 	fi
@@ -125,7 +149,7 @@ else
 	         92_rppd.sh 93_etcd.sh 93b_etcd_upsert.sh 92c_rppd_cadence.sh 92b_rppd_breaker.sh 92d_rppd_shaper.sh 92e_rppd_test.sh 91_otel.sh 94_clickhouse.sh \
 	         97_mpp.sh 98_mpp_df.sh 98_skv_join.sh 29_concurrent.sh 29b_flags_ab.sh 29c_parallel_apply.sh \
 	         29d_shard_lease.sh 29e_unique_boundary.sh 29f_table_collision.sh 29g_composite_unique.sh \
-	         29h_foreign_key_boundary.sh 29i_keyless_rows.sh 29j_bson.sh 29k_composite_pk.sh 29l_cluster_lock.sh 99_peer_stream.sh 25_cross_db.sh 26_stage.sh 33_identity.sh 37_delta_retry.sh; do
+	         29h_foreign_key_boundary.sh 29i_keyless_rows.sh 29j_bson.sh 29k_composite_pk.sh 29l_cluster_lock.sh 99_peer_stream.sh 25_cross_db.sh 26_stage.sh 33_identity.sh 34b_doors.sh 34c_session_lock.sh 34d_colenc.sh 37_delta_retry.sh; do
 		in_group "$t" && step "$t"
 	done
 

@@ -48,7 +48,7 @@ for n in "${NODES[@]}"; do
 		sql+="where not exists (select 1 from $YX_CFG where name='$(node_uuid "$p")' and module='N');"
 	done
 	# C: a 6-node cluster needs its own minimum, not the compiled default of 3.
-	sql+="delete from $YX_CFG where module='C' and name in ('min_cluster_size','log_level','cfg_ready','az','serve_etcd','cluster');"
+	sql+="delete from $YX_CFG where module='C' and name in ('min_cluster_size','log_level','cfg_ready','az','serve_etcd','cluster','fs_sync');"
 	# [P6c] Spare nodes are in the ROSTER but never in the quorum, so the
 	# minimum counts only the nodes that can actually participate. A 7-node
 	# roster with one forever-Spare must still form a 6-node cluster - that IS
@@ -58,6 +58,8 @@ for n in "${NODES[@]}"; do
 	# default is OFF, so without this `skv_etcd()` returns None and every SKV
 	# test is a silent no-op that passes.
 	sql+="insert into $YX_CFG (name,module,value) values ('serve_etcd','C','true');"
+	# [sync-off] ytserv's WAL unsynced too, as the node's PostgreSQL (node-entrypoint.sh)
+	[ "${YX_DISK_SYNC:-off}" = on ] || sql+="insert into $YX_CFG (name,module,value) values ('fs_sync','C','false');"
 	# [peering] ONE cluster uuid, shared by every node.
 	#
 	# Left unset - which is what `ytctl --batch` produces and what this fixture

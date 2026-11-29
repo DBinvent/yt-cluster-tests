@@ -95,7 +95,7 @@ for n in "${NODES[@]}"; do
 	done
 
 	sql+="delete from $YX_CFG where module='C' and name in "
-	sql+="('min_cluster_size','log_level','cfg_ready','az','cluster','tcp_timeout_ms');"
+	sql+="('min_cluster_size','log_level','cfg_ready','az','cluster','tcp_timeout_ms','fs_sync');"
 	# A MAJORITY of the members: 2 of 3. Not 9 (the roster), and not 3 either.
 	#
 	# 3 of 3 is what the first version used, and it leaves zero fault tolerance - so
@@ -112,6 +112,8 @@ for n in "${NODES[@]}"; do
 	# nine PostgreSQL+ytserv pairs on one host: the compiled 100ms ping deadline is
 	# far too tight, same as the six-node fixture only more so.
 	sql+="insert into $YX_CFG (name,module,value) values ('tcp_timeout_ms','C','2000');"
+	# [sync-off] (yt-cluster TODO 0) ytserv's WAL unsynced: a test node is killed, never its host
+	[ "${YX_DISK_SYNC:-off}" = on ] || sql+="insert into $YX_CFG (name,module,value) values ('fs_sync','C','false');"
 	sql+="insert into $YX_CFG (name,module,value) values ('az','C','${NODE_AZ[$n]}');"
 
 	# Z: this cluster's own node->az rows, the tiers, and the catalogue of OTHER

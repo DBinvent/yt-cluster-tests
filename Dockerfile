@@ -4,7 +4,7 @@ FROM ubuntu:22.04
 ARG TOOLCHAIN=stable
 
 ARG ZLIB_VERSION=1.2.13
-ARG POSTGRESQL_VERSION_MAJOR=14
+ARG POSTGRESQL_VERSION_MAJOR=18
 ARG APT_HOST=apt.dbinvent.com
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -50,7 +50,7 @@ RUN date >/build-date.txt
 RUN apt-get-update && apt-get install -yq yt-cluster
 
 # yt-cluster depends on the generic 'postgresql' meta-package, which pulls in the latest
-# major version (e.g. 18) alongside the explicitly installed $POSTGRESQL_VERSION_MAJOR.
+# major version (19 now) alongside the explicitly installed $POSTGRESQL_VERSION_MAJOR.
 # There's no update-alternatives entry for pg_config, so /usr/bin/pg_config silently
 # ends up pointing at the newer version's binary; ytctl invokes it unqualified and
 # would install the extension into the wrong version's directory.
@@ -72,7 +72,7 @@ RUN sed s/peer/trust/  -i /etc/postgresql/$POSTGRESQL_VERSION_MAJOR/main/pg_hba.
 #     directory, and it_init.sql builds the schema - see "The database is
 #     rebuilt every run" in README.md.
 #   - the package's own instance, which ytsetup needs during bootstrap,
-#     lives where the Debian package puts it: /var/lib/postgresql/14/main.
+#     lives where the Debian package puts it: /var/lib/postgresql/<version>/main.
 #
 # /var/lib/postgresql/data was neither. It held nothing, and `VOLUME` on it
 # left an anonymous volume behind after every `docker run` - a pile of empty
@@ -89,14 +89,14 @@ USER postgres
 ADD pgbouncer.ini /etc
 ADD userlist.txt /etc
 
-RUN ls /etc/postgresql/14/main
+RUN ls /etc/postgresql/$POSTGRESQL_VERSION_MAJOR/main
 
 #ENV PGBIN /usr/lib/postgresql/$POSTGRESQL_VERSION_MAJOR/bin
 #RUN $PGBIN/initdb &&\
 # $PGBIN/pg_ctl start &&\
 # $PGBIN/createuser -d -s rust &&\
 # $PGBIN/createdb -O rust rust &&\
-# sudo ytsetup -v -s -g /etc/pgbouncer.ini --pg_config /etc/postgresql/14/main/postgresql.conf --docker_bootstrap ./docker_bootstrap.sh
+# sudo ytsetup -v -s -g /etc/pgbouncer.ini --pg_config /etc/postgresql/$POSTGRESQL_VERSION_MAJOR/main/postgresql.conf --docker_bootstrap ./docker_bootstrap.sh
 
 USER rust
 ENV USER=rust

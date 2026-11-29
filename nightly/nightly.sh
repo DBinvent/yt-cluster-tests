@@ -6,7 +6,9 @@
 #   nightly/nightly.sh --no-publish   # build and test only
 #   nightly/nightly.sh --suites "unit lxc"
 #   nightly/nightly.sh --suites short # the short set: every suite but topo* and jepsen
-#   nightly/nightly.sh --coverage     # measure coverage this run (--no-coverage: not)
+#   nightly/nightly.sh --rerun-failed [<run id>] # only the failed suites of the newest run
+#                                     # (or that one), the rest carried from it: see 4a
+#   nightly/nightly.sh --coverage    # measure coverage this run (--no-coverage: not)
 #   nightly/locked.sh <command...>    # anything else on the test hosts, under the same lock
 #
 # Another run in progress (the lock, nightly/state/nightly.lock), or no code
@@ -39,6 +41,12 @@
 #    suite this host runs; LANE_SUITES (topology, topology-py) on LANE_HOST; the rest, in turn,
 #    on YX_HOST and RMC_SSH, lxc and migrate on LXC_SSH. LANE_HOST's images are built
 #    where the rest's are and carried over; it builds nothing.
+# 4a. --rerun-failed (owner, 2026-11-26): after a failed run, fixed - run again only the
+#    suites it failed, and publish as a whole run would. The suites it passed are carried
+#    into this run's suites.tsv (their log: that run's), so the totals are the whole
+#    run's, never the rerun's alone; results.yaml marks each carried suite with
+#    `from: <run>` and the note names the run. A run whose build failed has nothing to
+#    carry: refused.
 # 5. Every suite passed (and NIGHTLY_PUBLISH=1): the release build - every glibc
 #    target, EL9, musl, the extension - then the security gate (security.sh
 #    security_gate: Trivy on the crates and on an image of this deb, cargo audit,
@@ -139,17 +147,36 @@ RMC_DIR="${RMC_DIR:-rmc-run}"
 # length to the rest's lane: move rmc layouts here to even them up.
 LANE_HOST="${LANE_HOST:-}"
 LANE_SUITES="${LANE_SUITES:-topology topology-py}"
+# [split] fixture A's regular group in four parts, each a suite of its own (topology/run_a.sh
+# YX_PART), and jepsen's cases in two (jepsen/nightly_cases.sh JEPSEN_CASES): a failed part reruns
+# alone, and the parts can go to lanes of their own (yt-cluster TODO 0). The names they had -
+# topology, jepsen - still stand for all their parts: in --suites, NIGHTLY_SUITES, LANE_SUITES,
+# and an earlier run's rows for --rerun-failed
+TOPOLOGY_PARTS="topology-1 topology-2 topology-3 topology-4"
+JEPSEN_PARTS="jepsen-1 jepsen-2"
+expand_suites() { # <list>: topology and jepsen as their parts
+	local s out=""
+	for s in $1; do
+		case "$s" in
+			topology) out="${out:+$out }$TOPOLOGY_PARTS" ;;
+			jepsen) out="${out:+$out }$JEPSEN_PARTS" ;;
+			*) out="${out:+$out }$s" ;;
+		esac
+	done
+	echo "$out"
+}
+LANE_SUITES="$(expand_suites "$LANE_SUITES")"
 if [ -n "$LANE_HOST" ] && { [ -z "$RMC_SSH" ] || [ "${YX_HOST:-local}" = local ]; }; then
 	echo "LANE_HOST set without RMC_SSH and YX_HOST, where its images are built - one lane" >&2
 	LANE_HOST=""
 fi
 for _s in $LANE_SUITES; do
-	case "$_s" in topology|topology-py|topo|topo-faults|topo-membership|rmc) ;;
+	case "$_s" in topology-[1-9]|topology-py|topo|topo-faults|topo-membership|rmc) ;;
 		*) echo "LANE_SUITES: $_s cannot run on LANE_HOST - it stays with the rest" >&2 ;; esac
 done; unset _s
 in_lane() {
 	[ -n "$LANE_HOST" ] || return 1
-	case "$1" in topology|topology-py|topo|topo-faults|topo-membership|rmc) ;; *) return 1 ;; esac
+	case "$1" in topology-[1-9]|topology-py|topo|topo-faults|topo-membership|rmc) ;; *) return 1 ;; esac
 	case " $LANE_SUITES " in *" $1 "*) true ;; *) false ;; esac
 }
 # [lanes] LXC_SSH: the host the lxc suite's LXD container runs on - an ssh target,
@@ -157,7 +184,7 @@ in_lane() {
 LXC_SSH="${LXC_SSH:-}"
 # topology-py: fixture A's server-function scripts, on ytserv-all (the build with
 # Python functions); topology: the rest of it, on the regular ytserv
-ALL_SUITES="unit topology topology-py hier lxc migrate llm topo topo-faults topo-membership rmc jepsen pgbench-m2m"
+ALL_SUITES="unit $TOPOLOGY_PARTS topology-py hier lxc migrate llm topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
 # [short] the short set (owner, 2026-11-09): every suite but topo* and jepsen - `--suites short`;
 # it publishes when every suite of it passed, as a whole run does
 SHORT_SUITES="unit hier lxc migrate llm rmc"
@@ -168,8 +195,8 @@ SHORT_SUITES="unit hier lxc migrate llm rmc"
 # installs the package as an operator does, and jepsen's nodes run it in an image of
 # their own - asking for them would have every night measure again, since no measurement
 # can list them
-COV_EXEMPT="migrate jepsen pgbench-m2m"
-NIGHTLY_SUITES="${NIGHTLY_SUITES:-$ALL_SUITES}"
+COV_EXEMPT="migrate $JEPSEN_PARTS pgbench-m2m"
+NIGHTLY_SUITES="$(expand_suites "${NIGHTLY_SUITES:-$ALL_SUITES}")"
 NIGHTLY_PUBLISH="${NIGHTLY_PUBLISH:-1}"
 # Where the builds' containers run (the extension, the glibc/EL9/musl targets):
 # a docker daemon by DOCKER_HOST syntax - ssh://<host> to keep them off this host.
@@ -183,18 +210,40 @@ mkdir -p "$STATE" "$HERE/logs"
 
 COVERAGE_FILE="$HERE/coverage.yaml"
 COVERAGE=auto; COV_ASKED=0
-DRY=0; ARGS="$*"
+DRY=0; ARGS="$*"; RERUN_FROM=""; RERUN=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--dry-run) DRY=1; shift ;;
+		--rerun-failed) RERUN=1; shift
+			case "${1:-}" in [0-9]*-[0-9]*) RERUN_FROM="$1"; shift ;; esac ;;
 		--no-publish) NIGHTLY_PUBLISH=0; shift ;;
-		--suites) NIGHTLY_SUITES="$2"; [ "$2" = short ] && NIGHTLY_SUITES="$SHORT_SUITES"; shift 2 ;;
+		--suites) NIGHTLY_SUITES="$(expand_suites "$2")"; [ "$2" = short ] && NIGHTLY_SUITES="$SHORT_SUITES"; shift 2 ;;
 		--coverage) COVERAGE=1; COV_ASKED=1; shift ;;
 		--no-coverage) COVERAGE=0; shift ;;
 		-h|--help) sed -n '2,/^set -uo/{/^set -uo/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
 		*) echo "unknown argument: $1" >&2; exit 2 ;;
 	esac
 done
+
+# [rerun] 4a: the run to carry from - the newest with a suites.tsv, or the one named - and
+# the suites it failed, in the nightly's own order
+if [ "$RERUN" = 1 ]; then
+	[ -n "$RERUN_FROM" ] || RERUN_FROM="$(for d in "$HERE"/logs/*/; do
+		[ -s "$d/suites.tsv" ] && basename "$d"; done | sort | tail -1)"
+	FROM_ROWS="$HERE/logs/$RERUN_FROM/suites.tsv"
+	[ -n "$RERUN_FROM" ] && [ -s "$FROM_ROWS" ] || { echo "--rerun-failed: no run with a suites.tsv${RERUN_FROM:+ ($RERUN_FROM)}" >&2; exit 2; }
+	if awk -F'\t' '$1=="build" && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS"; then
+		echo "--rerun-failed: $RERUN_FROM's build failed - nothing to carry, run the whole nightly" >&2; exit 2
+	fi
+	_failed=""
+	# a row of a run before the split (topology, jepsen) fails all its parts
+	for _s in $ALL_SUITES; do
+		_was="$_s"; case "$_s" in topology-[1-9]) _was=topology ;; jepsen-[1-9]) _was=jepsen ;; esac
+		awk -F'\t' -v n="$_s" -v was="$_was" '($1==n || $1==was) && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS" && _failed="${_failed:+$_failed }$_s"
+	done; unset _was
+	[ -n "$_failed" ] || { echo "--rerun-failed: $RERUN_FROM failed no suite" >&2; exit 2; }
+	NIGHTLY_SUITES="$_failed"; unset _failed _s
+fi
 
 # One run at a time, on this host: the suites share one docker host, and two runs
 # there tear down each other's clusters (2026-10-10: a manual run's rmc suite
@@ -204,6 +253,14 @@ done
 # says who holds it. It has nothing to wait for either: whatever it would test,
 # the running one is testing. nightly/locked.sh takes the same lock for a suite
 # run by hand. A dry run changes nothing and takes no lock.
+# [hold] nightly/state/hold (owner, 2026-11-26): while it exists no run starts - exit 75, as a
+# busy lock gives (cron keeps the run's arguments and sends nothing). Its first line says why;
+# removing it releases the nightly.
+HOLD="$STATE/hold"
+if [ "$DRY" != 1 ] && [ -e "$HOLD" ]; then
+	echo "$(date -u +%FT%TZ) not run: held - $(head -1 "$HOLD" 2>/dev/null)" >&2
+	exit 75
+fi
 LOCK="$STATE/nightly.lock"
 exec 9>> "$LOCK"
 if [ "$DRY" != 1 ] && ! flock -n 9; then
@@ -275,8 +332,10 @@ COV_TRIED="$(cat "$STATE/coverage.tried.fp" 2>/dev/null)"
 cov_whole() { # coverage.yaml (or the file given) is there and measured every suite
 	local have s
 	have=" $(grep -m1 '^suites:' "${1:-$COVERAGE_FILE}" 2>/dev/null | cut -d: -f2- | tr -d '[]",') "
-	# one measured before fixture A was split in two lists topology for both halves
+	# one measured before fixture A was split in two lists topology for both halves, and one
+	# before its regular group was split in parts lists topology for them all
 	case "$have" in *" topology-py "*) ;; *" topology "*) have="$have topology-py " ;; esac
+	case "$have" in *" topology "*) have="$have $TOPOLOGY_PARTS " ;; esac
 	for s in $ALL_SUITES; do case " $COV_EXEMPT $have" in *" $s "*) ;; *) return 1 ;; esac; done
 }
 # the newest run was all ok, and tested other sources than the last measurement: new code
@@ -435,8 +494,20 @@ RUN_ID="$(date -u +%Y%m%d-%H%M%S)"
 LOGS="$HERE/logs/$RUN_ID"
 mkdir -p "$LOGS"
 START="$(now)"; T0="$(secs)"
-ROWS="$LOGS/suites.tsv"   # name passed failed seconds result log
+ROWS="$LOGS/suites.tsv"   # name passed failed seconds result log [carried from]
 : > "$ROWS"
+# [rerun] 4a: the suites the earlier run passed, as it counted them - a row carried
+# there already keeps the run it came from
+if [ -n "$RERUN_FROM" ]; then
+	# a passed row of a run before the split (topology, jepsen) is carried as it is: none of its
+	# parts is rerun, they failed with it
+	awk -F'\t' -v OFS='\t' -v all=" $ALL_SUITES topology jepsen " -v rerun=" $NIGHTLY_SUITES " -v from="$RERUN_FROM" '
+		index(all, " " $1 " ") && !index(rerun, " " $1 " ") && $5 != "fail" {
+			src = ($7 != "") ? $7 : from
+			print $1, $2, $3, $4, $5, (index($6, "../") == 1 ? $6 : "../" from "/" $6), src
+		}' "$FROM_ROWS" >> "$ROWS"
+	say "   rerun of $RERUN_FROM's failed suites: $NIGHTLY_SUITES; carried from it: $(cut -f1 "$ROWS" | tr '\n' ' ')"
+fi
 
 # count <log> <exit code>: "<passed> <failed>"
 count() {
@@ -517,11 +588,15 @@ build() {
 # with the feature - and yt-cluster-lite's
 s_unit() {
 	cd "$YT_PGXT" || return 1
-	local rc=0
+	local rc=0 lite_pid lite_out="$LOGS/unit-lite.out"
+	# [split] (yt-cluster TODO 0) the public repo beside it - the protos' crate, the lite node and
+	# yt-lite - at the same time: a target directory of its own, so neither waits on the other's
+	# build lock. Its output to a file of its own, put after this one's, so the counts read whole
+	(cd "$YT_LITE" && cargo test --workspace --no-fail-fast) > "$lite_out" 2>&1 & lite_pid=$!
 	cargo test --workspace --no-fail-fast || rc=1
 	cargo test -p ytserv --features ytserv/rppd --bin ytserv-all --no-fail-fast || rc=1
-	# the public repo beside it: the protos' crate, the lite node and yt-lite
-	(cd "$YT_LITE" && cargo test --workspace --no-fail-fast) || rc=1
+	wait "$lite_pid" || rc=1
+	cat "$lite_out"; rm -f "$lite_out"
 	return $rc
 }
 # a command on topology's and hier's docker host (YX_HOST: an ssh target, or local)
@@ -532,11 +607,11 @@ on_docker_host() {
 # fixture A in two halves (topology/run_a.sh YX_GROUP), each a fixture of its own:
 # topology the regular ytserv's, topology-py the server-function scripts' on
 # ytserv-all - under an image name of its own, so the two can build on one host at once
-s_topology() {
+s_topology() { # <part>: topology-<part>, a fixture of its own (topology/run_a.sh YX_PART)
 	cd "$TESTS/topology"
-	export YT_CLUSTER_DEB="$SUITE_DEB" YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_GROUP=regular
+	export YT_CLUSTER_DEB="$SUITE_DEB" YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_GROUP=regular YX_PART="$1"
 	# a failed script's ytserv logs, one file per node (topology/env.sh save_node_logs)
-	export YX_FAIL_LOGS="$LOGS/topology-nodes"
+	export YX_FAIL_LOGS="$LOGS/topology-$1-nodes"
 	local rc=0
 	./run_all.sh || rc=1
 	./90_down.sh || true
@@ -691,8 +766,10 @@ s_rmc()             { rmc_prepare && on_rmc "$RMC_UP && ./test.sh" || rmc_logs r
 # [jepsen] four of jepsen/'s cases on YX_HOST (jepsen/nightly_cases.sh): this run holds
 # the lock (JEPSEN_LOCKED); each run's output, and a failed run's store, in the run's
 # logs (jepsen/)
-s_jepsen() {
-	cd "$TESTS/jepsen" && JEPSEN_LOCKED=1 JEPSEN_OUT="$LOGS/jepsen" ./nightly_cases.sh --deb "$SUITE_DEB"
+# [split] in two halves of about 27 minutes: jepsen-1 case 2's runs (TODO 1's), jepsen-2 the others
+s_jepsen() { # <half>
+	local cases; case "$1" in 1) cases=2 ;; *) cases="20 24 25" ;; esac
+	cd "$TESTS/jepsen" && JEPSEN_LOCKED=1 JEPSEN_CASES="$cases" JEPSEN_OUT="$LOGS/jepsen-$1" ./nightly_cases.sh --deb "$SUITE_DEB"
 }
 # [pgbench-m2m] (owner, 2026-11-09) six nodes over YX_HOST and LANE_HOST, pgbench on every node's
 # own tables, nodes=0 and nodes=2 by a database and a schema per node; each cell heals within
@@ -722,7 +799,7 @@ cov_vol() { echo "yt-cluster-cov-$1"; }
 cov_on() { # <suite> <command line>: run it where that suite's containers run
 	local to
 	case "$1" in
-		topology|topology-py|hier) in_lane "$1" || { on_docker_host "$2"; return; }; to="$LANE_HOST" ;;
+		topology-[1-9]|topology-py|hier) in_lane "$1" || { on_docker_host "$2"; return; }; to="$LANE_HOST" ;;
 		llm) to="$LLM_SSH" ;;
 		topo|topo-faults|topo-membership|rmc) to="$RMC_SSH"; in_lane "$1" && to="$LANE_HOST" ;;
 		*) return 0 ;;
@@ -732,7 +809,7 @@ cov_on() { # <suite> <command line>: run it where that suite's containers run
 }
 cov_image() { # an image with tar, there: the suite's own node image
 	case "$1" in
-		topology) echo "${YX_IMAGE:-yxtopo-node}" ;;
+		topology-[1-9]) echo "${YX_IMAGE:-yxtopo-node}" ;;
 		topology-py) echo "${YX_PY_IMAGE:-yxtopo-py-node}" ;;
 		hier) echo "${YX_HIER_IMAGE:-yxhier-node}" ;;
 		llm) echo ytllm-node ;;
@@ -769,7 +846,7 @@ run_suite() { # <suite>: where it writes its counts, then the suite
 	cov_suite "$1"
 	case "$1" in
 		unit) if [ "$COVERAGE" = 1 ]; then suite unit s_unit_cov; else suite unit s_unit; fi ;;
-		topology) suite topology s_topology ;;
+		topology-[1-9]) suite "$1" s_topology "${1#topology-}" ;;
 		topology-py) suite topology-py s_topology_py ;;
 		hier) suite hier s_hier ;;
 		lxc) suite lxc s_lxc ;;
@@ -779,7 +856,7 @@ run_suite() { # <suite>: where it writes its counts, then the suite
 		topo-faults) suite topo-faults s_topo_faults ;;
 		topo-membership) suite topo-membership s_topo_membership ;;
 		rmc) suite rmc s_rmc ;;
-		jepsen) suite jepsen s_jepsen ;;
+		jepsen-[1-9]) suite "$1" s_jepsen "${1#jepsen-}" ;;
 		pgbench-m2m) suite pgbench-m2m s_pgbench_m2m ;;
 		*) printf '%s\t0\t1\t0\tfail\t-\n' "$1" >> "$ROWS"; say "   unknown suite $1"; return 1 ;;
 	esac
@@ -1125,7 +1202,9 @@ if [ "$RESULT" = pass ] && [ "$NIGHTLY_PUBLISH" = 1 ]; then
 	# past the one there. Published either way, a pass: what apt serves is tested and
 	# out, and the note names the step (owner, 2026-10-27; it said "not published" while
 	# apt served the build)
-	suite release release && suite security-gate security_step && suite publish publish; pub=$?
+	# [docs] every code of the build on docs.dbinvent.com first: none published that the site lacks
+	suite release release && suite security-gate security_step && suite codes "$HERE/docs_codes.sh" "$DEB_V" \
+		&& suite publish publish; pub=$?
 	if [ "$pub" = 0 ] || [ "$(cat "$STATE/published.version" 2>/dev/null)" = "$DEB_V" ]; then
 		PUBLISHED_DEB="$PKG_V"; PUBLISHED_RPM="$DEB_V"   # the deb as apt lists it; its build: version.deb
 		echo "$DEB_V" > "$STATE/published.version"
@@ -1142,6 +1221,9 @@ if [ "$RESULT" = pass ] && [ "$NIGHTLY_PUBLISH" = 1 ]; then
 		# [security-gate] stopped before anything changed
 		awk -F'\t' '$1=="security-gate" && $5=="fail" {f=1} END {exit !f}' "$ROWS" \
 			&& NOTE="tested green, but nothing published: the security check before the publish stopped it (security-gate.log) - the next run tries again"
+		# [docs] the codes not on docs.dbinvent.com: nothing published
+		awk -F'\t' '$1=="codes" && $5=="fail" {f=1} END {exit !f}' "$ROWS" \
+			&& NOTE="tested green, but nothing published: the error codes did not reach docs.dbinvent.com (codes.log) - the next run tries again"
 	fi
 elif [ "$TRIGGER" = coverage ] && [ "$RESULT" = pass ]; then
 	NOTE="tested green; a run for coverage alone publishes nothing"
@@ -1155,12 +1237,13 @@ fi
 [ -n "$COV_NOTE" ] && NOTE="${NOTE:+$NOTE; }$COV_NOTE"
 # no host names here: results.yaml is committed (the reason is in the suite's log)
 [ -n "$SKIPPED" ] && NOTE="${NOTE:+$NOTE; }skipped: $SKIPPED (its outside service did not answer)"
+[ -n "$RERUN_FROM" ] && NOTE="rerun of $RERUN_FROM's failed suites ($NIGHTLY_SUITES), the others carried from it${NOTE:+; $NOTE}"
 
 # ── 6. the record ───────────────────────────────────────────────────────────────
 END="$(now)"
 # [flags-ab] topology 29b_flags_ab's one-line measurement of the flags that are off by
 # default (peer_stream, one_pc): informational, it never fails the run
-AB_LINE="$(grep -h '^  AB: ' "$LOGS/topology.log" 2>/dev/null | tail -1 | sed 's/^  AB: //' || true)"
+AB_LINE="$(grep -h '^  AB: ' "$LOGS"/topology-[1-9].log "$LOGS/topology.log" 2>/dev/null | tail -1 | sed 's/^  AB: //' || true)"
 export START END TRIGGER CHANGED DEB_V YTS_V BUMPED RESULT BUILD NOTE PUBLISHED_DEB PUBLISHED_RPM PUBLISHED_TGZ PUBLISHED_IMAGE RUN_ID ROWS RESULTS COVERAGE_PCT AB_LINE
 export DURATION=$(( $(secs) - T0 ))
 export REVS="$(for r in $WATCH; do echo "$r=${REV[$r]}"; done)"
@@ -1169,9 +1252,12 @@ import json, os
 q = json.dumps  # a JSON string is a YAML double-quoted scalar
 e = os.environ
 rows = []
+carried = {}
 for line in open(e["ROWS"]):
-    n, p, f, s, r, log = line.rstrip("\n").split("\t")
+    n, p, f, s, r, log, *frm = line.rstrip("\n").split("\t")
     rows.append((n, int(p), int(f), int(s), r))
+    if frm and frm[0]:
+        carried[n] = frm[0]  # [rerun] counted in that run, not this one
 STEPS = ("build", "coverage-build", "coverage", "release", "security-gate", "publish")
 suites = [r for r in rows if r[0] not in STEPS]
 steps = [r for r in rows if r[0] in STEPS]
@@ -1192,7 +1278,8 @@ for n, p, f, s, r in steps:
     out.append(f"    - {{name: {n}, result: {r}, minutes: {round(s / 60)}}}")
 out.append("  suites:")
 for n, p, f, s, r in suites:
-    out.append(f"    - {{name: {q(n)}, passed: {p}, failed: {f}, minutes: {round(s / 60)}, result: {r}}}")
+    frm = f", from: {q(carried[n])}" if n in carried else ""
+    out.append(f"    - {{name: {q(n)}, passed: {p}, failed: {f}, minutes: {round(s / 60)}, result: {r}{frm}}}")
 if not suites:
     out[-1] = "  suites: []"
 out.append(f"  totals: {{passed: {sum(r[1] for r in suites)}, failed: {sum(r[2] for r in suites)}}}")

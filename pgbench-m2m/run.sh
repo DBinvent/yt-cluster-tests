@@ -85,6 +85,9 @@ mkdir -p "$OUT"
 exec > >(tee -a "$OUT/run.log") 2>&1
 
 say() { echo "[$(date -u +%T)] $*"; }
+# [count] a verdict line the nightly counts (nightly.sh count: OK or FAIL at the line's start - a
+# say line begins with its time, and was counted as nothing: 0 passed, every night)
+verdict() { echo "  $*"; }
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=8)
 on() { # on <host> <command>: a shell command on a docker host (local: here); a refused ssh
 	# (255: sshd's limit on unauthenticated connections) is tried again, twice
@@ -345,9 +348,9 @@ compat_smoke() {
 	[ "$skipped" = 0 ] || say "  not counted: $skipped line(s) of the published release's nodes, a sub-term not in a node's wal-file (YT-E460, as in a cluster of 1.20 alone)"
 	for i in $(nodes); do on "$(host_of "$i")" "docker logs m2m-y$i" > "$OUT/compat-m2m-y$i.log" 2>&1 || true; done
 	if [ "$bad" = 0 ] && [ "$same" = "$N" ] && [ "$blocked" = 0 ] && [ "$errs" = 0 ]; then
-		say "  OK the published release and this build: one cluster, each node's row on all $N in ${el}s (history rows on m2m-y1: $n), no error"
+		verdict "OK   compat: the published release and this build: one cluster, each node's row on all $N in ${el}s (history rows on m2m-y1: $n), no error"
 	else
-		say "  FAIL compat: $bad write(s) refused, $same of $N nodes' tables one copy, $blocked T3 row(s), $errs node(s) logged an error"
+		verdict "FAIL compat: $bad write(s) refused, $same of $N nodes' tables one copy, $blocked T3 row(s), $errs node(s) logged an error"
 		RC=1
 	fi
 	printf 'mixed\tsmoke\t-\t%s\t%s\t-\t-\t%s\t-\t%s/%s %s errors=%s\n' "$N" "$bad" "$el" "$same" "$N" "$blocked" "$errs" >> "$RESULTS"
@@ -357,16 +360,16 @@ compat_smoke() {
 # run_cell: one cell of the matrix, NODES and LAYOUT set
 run_cell() {
 	local images=new; [ -n "$MIXED" ] && images=mixed
-	CC="$(cc_of "$NODES")" || { say "FAIL nodes=$NODES: no rule for it"; RC=1; return; }
+	CC="$(cc_of "$NODES")" || { verdict "FAIL nodes=$NODES: no rule for it"; RC=1; return; }
 	say "== ${MIXED:+the published release with this build, }nodes=$NODES, $LAYOUT layout"
 	if ! cell_up; then
-		say "FAIL $images nodes=$NODES $LAYOUT: the cluster did not come up"; RC=1
+		verdict "FAIL $images nodes=$NODES $LAYOUT: the cluster did not come up"; RC=1
 		for i in $(nodes); do on "$(host_of "$i")" "docker logs m2m-y$i" > "$OUT/$images-nodes$NODES-$LAYOUT-m2m-y$i.log" 2>&1 || true; done
 		printf '%s\t%s\t%s\t-\t-\t-\t-\tno cluster\t-\t-\n' "$images" "$NODES" "$LAYOUT" >> "$RESULTS"; return
 	fi
 	started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	if ! cell_load; then
-		say "FAIL $images nodes=$NODES $LAYOUT: the load did not start"; RC=1
+		verdict "FAIL $images nodes=$NODES $LAYOUT: the load did not start"; RC=1
 		printf '%s\t%s\t%s\t-\t-\t-\t-\tno load\t-\t-\n' "$images" "$NODES" "$LAYOUT" >> "$RESULTS"; return
 	fi
 	load_wait
@@ -390,9 +393,11 @@ run_cell() {
 	done
 	if [ "$healed" = no ]; then
 		say "  NOT healed within ${LIMIT}s (100 x the SQL timeout): $same of $N nodes' tables one copy, $blocked T3 row(s)"
+		verdict "FAIL $images nodes=$NODES $LAYOUT: not healed within ${LIMIT}s"
 		RC=1
 	else
 		say "  healed in ${healed}s of ${LIMIT}s"
+		verdict "OK   $images nodes=$NODES $LAYOUT: $tx transactions, healed in ${healed}s of ${LIMIT}s"
 	fi
 	left=$(( COOL - ($(date +%s) - done_at) )); [ "$left" -gt 0 ] && sleep "$left"
 	read -r same blocked <<< "$(heal_state)"

@@ -40,3 +40,5 @@ nightly/next-args
 **/target/
 # its lock names the sibling checkouts until signon 1.1 and schema_guard_tokio 2.5 are published
 /labac/host/Cargo.lock
+# the IDE's own files
+.idea/
