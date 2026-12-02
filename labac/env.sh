@@ -69,6 +69,8 @@ LX_PEOPLE=(
 	"erin"
 	"frank dept/sales"
 )
+# [demo] another fixture's groups and people over these (demo/labac/fixture.sh): LABAC_FIXTURE names it
+if [ -n "${LABAC_FIXTURE:-}" ]; then source "$LABAC_FIXTURE"; fi
 
 # This run's files - the keys, the tokens, FerrisKey's ids: nothing of them is kept.
 LX_RUN="${LABAC_RUN:-${TMPDIR:-/tmp}/yxlabac-$(id -un)}"

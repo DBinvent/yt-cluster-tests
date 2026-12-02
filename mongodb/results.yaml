@@ -708,3 +708,43 @@
       - {node: 4, counters: {"achievement": 27063, "awards": 27424, "education": 20253, "jobs": 20500}}
     counters_match_on_every_node: yes
     converged_after_s: 9
+- run: 20261130-003001
+  nodes: 4  # 2 on each of two hosts
+  limits: {cpus: 2, mem: 2g, writer_cpus: 1}
+  workload: {seconds: 120, threads_per_client: 4, field_len: 100, documents: 1, clients: 4, paths: [education jobs achievement awards]}
+  yt:
+    yt: 1.21.8
+    documentdb: pg18-1.0.0
+    commit: 2PC (the party), the document merged path by path
+    table: documentdb_data.documents_2
+    writers:
+      - {path: education, committed: 1250, retries: 0, abandoned: 0, ops_s: 10.1, avg_ms: 390.06, p95_ms: 85.35, p99_ms: 9778.75}
+      - {path: jobs, committed: 1128, retries: 0, abandoned: 0, ops_s: 9.0, avg_ms: 434.71, p95_ms: 2871.71, p99_ms: 10881.84}
+      - {path: achievement, committed: 498, retries: 0, abandoned: 0, ops_s: 3.9, avg_ms: 989.45, p95_ms: 4175.99, p99_ms: 30336.44}
+      - {path: awards, committed: 1089, retries: 0, abandoned: 0, ops_s: 8.7, avg_ms: 448.3, p95_ms: 3041.73, p99_ms: 13335.57}
+    total: {ops_s: 31.7, committed: 3965, retries: 0}
+    nodes:
+      - {node: 1, counters: {"achievement": 498, "awards": 1089, "education": 1250, "jobs": 1128}}
+      - {node: 2, counters: {"achievement": 498, "awards": 1089, "education": 1250, "jobs": 1128}}
+      - {node: 3, counters: {"achievement": 498, "awards": 1089, "education": 1250, "jobs": 1128}}
+      - {node: 4, counters: {"achievement": 498, "awards": 1089, "education": 1250, "jobs": 1128}}
+    counters_match_on_every_node: yes
+    converged_after_s: 8
+  yt2:
+    yt: 1.21.8
+    documentdb: pg18-1.0.0
+    commit: async merge (committed at its own node first, checked in after; the others merge it in), the document merged path by path
+    table: documentdb_data.documents_2
+    writers:
+      - {path: education, committed: 20884, retries: 0, abandoned: 0, ops_s: 174.0, avg_ms: 22.99, p95_ms: 61.24, p99_ms: 139.6}
+      - {path: jobs, committed: 20659, retries: 0, abandoned: 0, ops_s: 172.1, avg_ms: 23.24, p95_ms: 62.85, p99_ms: 142.6}
+      - {path: achievement, committed: 27329, retries: 0, abandoned: 0, ops_s: 227.7, avg_ms: 17.56, p95_ms: 46.52, p99_ms: 95.97}
+      - {path: awards, committed: 27029, retries: 0, abandoned: 0, ops_s: 225.2, avg_ms: 17.76, p95_ms: 47.57, p99_ms: 90.78}
+    total: {ops_s: 799.0, committed: 95901, retries: 0}
+    nodes:
+      - {node: 1, counters: {"achievement": 27329, "awards": 27029, "education": 20884, "jobs": 20659}}
+      - {node: 2, counters: {"achievement": 27329, "awards": 27029, "education": 20884, "jobs": 20659}}
+      - {node: 3, counters: {"achievement": 27329, "awards": 27029, "education": 20884, "jobs": 20659}}
+      - {node: 4, counters: {"achievement": 27329, "awards": 27029, "education": 20884, "jobs": 20659}}
+    counters_match_on_every_node: yes
+    converged_after_s: 9

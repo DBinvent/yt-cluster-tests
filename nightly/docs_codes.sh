@@ -20,7 +20,7 @@ SITE="$GIT/dbinvent"
 ver() { sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$GIT/$1" 2>/dev/null | head -1; }
 V="yt=$1"
 for p in "sge=sge/Cargo.toml" "rppd=rppd/rppd/Cargo.toml" "etcd=etcd/Cargo.toml" \
-		"diff-doc=diff-doc-rs/Cargo.toml" "diff-data=diff-data/Cargo.toml"; do
+		"diff-doc=diff-doc-rs/Cargo.toml" "diff-data=diff-data/Cargo.toml" "signon=signon/Cargo.toml"; do
 	v="$(ver "${p#*=}")"
 	[ -n "$v" ] && V="$V,${p%%=*}=$v"
 done

@@ -1,6 +1,6 @@
 YT Cluster integration tests - dual license
 
-Copyright (C) 2021-2026 DBinvent
+Copyright (c) 2021-2026 Vladimir Krinitsyn (DBinvent.com)
 
 This repository (the YT Cluster test suites, their scripts and their
 write-ups) is dual-licensed, the same way as the yt-cluster package it tests. You may

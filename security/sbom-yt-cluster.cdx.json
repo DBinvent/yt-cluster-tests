@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:792fa658-fc17-4ef1-885d-7b223a327131",
+  "serialNumber": "urn:uuid:dc56097c-48ab-4b78-ae0d-b1918d37cad0",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-28T07:41:02+00:00",
+    "timestamp": "2026-11-30T13:53:59+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "6f0cf219-9258-4112-8a78-31f71d9e3192",
+      "bom-ref": "db0e611c-2827-431c-a65a-cdaedf8efa31",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "e85662e9-ef29-47a4-8864-735487e64208",
+      "bom-ref": "45c114b6-da38-4f5e-96ba-01e734d62381",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -4655,15 +4655,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/marg@0.4.7",
+      "bom-ref": "pkg:cargo/marg@0.4.8",
       "type": "library",
       "name": "marg",
-      "version": "0.4.7",
-      "purl": "pkg:cargo/marg@0.4.7",
+      "version": "0.4.8",
+      "purl": "pkg:cargo/marg@0.4.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "marg@0.4.7"
+          "value": "marg@0.4.8"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -7375,15 +7375,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/schema_guard@2.3.3",
+      "bom-ref": "pkg:cargo/schema_guard@2.5.1",
       "type": "library",
       "name": "schema_guard",
-      "version": "2.3.3",
-      "purl": "pkg:cargo/schema_guard@2.3.3",
+      "version": "2.5.1",
+      "purl": "pkg:cargo/schema_guard@2.5.1",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "schema_guard@2.3.3"
+          "value": "schema_guard@2.5.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -7392,15 +7392,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/schema_guard_tokio@2.4.2",
+      "bom-ref": "pkg:cargo/schema_guard_tokio@2.6.0",
       "type": "library",
       "name": "schema_guard_tokio",
-      "version": "2.4.2",
-      "purl": "pkg:cargo/schema_guard_tokio@2.4.2",
+      "version": "2.6.0",
+      "purl": "pkg:cargo/schema_guard_tokio@2.6.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "schema_guard_tokio@2.4.2"
+          "value": "schema_guard_tokio@2.6.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8285,6 +8285,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "sqlparser@0.63.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/sqlparser@0.64.0",
+      "type": "library",
+      "name": "sqlparser",
+      "version": "0.64.0",
+      "purl": "pkg:cargo/sqlparser@0.64.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "sqlparser@0.64.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11132,15 +11149,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.7",
+      "bom-ref": "pkg:cargo/ytctl@1.21.9",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.7",
-      "purl": "pkg:cargo/ytctl@1.21.7",
+      "version": "1.21.9",
+      "purl": "pkg:cargo/ytctl@1.21.9",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.7"
+          "value": "ytctl@1.21.9"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11149,15 +11166,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.7",
+      "bom-ref": "pkg:cargo/ytserv@1.21.9",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.7",
-      "purl": "pkg:cargo/ytserv@1.21.7",
+      "version": "1.21.9",
+      "purl": "pkg:cargo/ytserv@1.21.9",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.7"
+          "value": "ytserv@1.21.9"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11355,16 +11372,16 @@
   ],
   "dependencies": [
     {
-      "ref": "6f0cf219-9258-4112-8a78-31f71d9e3192",
+      "ref": "45c114b6-da38-4f5e-96ba-01e734d62381",
       "dependsOn": [
-        "e85662e9-ef29-47a4-8864-735487e64208"
+        "pkg:cargo/ytctl@1.21.9",
+        "pkg:cargo/ytserv@1.21.9"
       ]
     },
     {
-      "ref": "e85662e9-ef29-47a4-8864-735487e64208",
+      "ref": "db0e611c-2827-431c-a65a-cdaedf8efa31",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.7",
-        "pkg:cargo/ytserv@1.21.7"
+        "45c114b6-da38-4f5e-96ba-01e734d62381"
       ]
     },
     {
@@ -12378,7 +12395,7 @@
       "ref": "pkg:cargo/errno@0.3.14",
       "dependsOn": [
         "pkg:cargo/libc@0.2.191",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.52.0"
       ]
     },
     {
@@ -13173,7 +13190,7 @@
       "dependsOn": [
         "pkg:cargo/hermit-abi@0.5.3",
         "pkg:cargo/libc@0.2.191",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.52.0"
       ]
     },
     {
@@ -13382,7 +13399,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/marg@0.4.7",
+      "ref": "pkg:cargo/marg@0.4.8",
       "dependsOn": [
         "pkg:cargo/base64@0.23.1",
         "pkg:cargo/uuid@1.28.0"
@@ -14496,7 +14513,7 @@
         "pkg:cargo/pyo3@0.29.3",
         "pkg:cargo/rppd-common@0.2.5",
         "pkg:cargo/rust-i18n@4.2.4",
-        "pkg:cargo/schema_guard_tokio@2.4.2",
+        "pkg:cargo/schema_guard_tokio@2.6.0",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.154",
         "pkg:cargo/shims@0.1.0",
@@ -14696,7 +14713,7 @@
         "pkg:cargo/errno@0.3.14",
         "pkg:cargo/libc@0.2.191",
         "pkg:cargo/linux-raw-sys@0.12.1",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.52.0"
       ]
     },
     {
@@ -14764,7 +14781,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/schema_guard@2.3.3",
+      "ref": "pkg:cargo/schema_guard@2.5.1",
       "dependsOn": [
         "pkg:cargo/base64@0.23.1",
         "pkg:cargo/chrono@0.4.45",
@@ -14775,7 +14792,7 @@
         "pkg:cargo/linked-hash-map@0.5.6",
         "pkg:cargo/md-5@0.11.0",
         "pkg:cargo/rust-i18n@4.2.4",
-        "pkg:cargo/schema_guard_tokio@2.4.2",
+        "pkg:cargo/schema_guard_tokio@2.6.0",
         "pkg:cargo/semver@1.0.28",
         "pkg:cargo/serde-saphyr@2.0.0",
         "pkg:cargo/serde@1.0.229",
@@ -14787,7 +14804,7 @@
         "pkg:cargo/slog@2.8.2",
         "pkg:cargo/sloggers@2.2.0",
         "pkg:cargo/smallvec@1.16.3",
-        "pkg:cargo/sqlparser@0.63.0",
+        "pkg:cargo/sqlparser@0.64.0",
         "pkg:cargo/time@0.3.55",
         "pkg:cargo/tokio-postgres@0.7.18",
         "pkg:cargo/tokio@1.54.1",
@@ -14797,7 +14814,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/schema_guard_tokio@2.4.2",
+      "ref": "pkg:cargo/schema_guard_tokio@2.6.0",
       "dependsOn": [
         "pkg:cargo/lazy_static@1.5.1",
         "pkg:cargo/regex@1.13.1",
@@ -15215,6 +15232,12 @@
       ]
     },
     {
+      "ref": "pkg:cargo/sqlparser@0.64.0",
+      "dependsOn": [
+        "pkg:cargo/log@0.4.34"
+      ]
+    },
+    {
       "ref": "pkg:cargo/sqlparser_derive@0.6.0",
       "dependsOn": [
         "pkg:cargo/proc-macro2@1.0.107",
@@ -15547,10 +15570,10 @@
       "ref": "pkg:cargo/tempfile@3.27.0",
       "dependsOn": [
         "pkg:cargo/fastrand@2.5.0",
-        "pkg:cargo/getrandom@0.4.3",
+        "pkg:cargo/getrandom@0.3.4",
         "pkg:cargo/once_cell@1.21.4",
         "pkg:cargo/rustix@1.1.5",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.52.0"
       ]
     },
     {
@@ -16331,7 +16354,7 @@
     {
       "ref": "pkg:cargo/winapi-util@0.1.11",
       "dependsOn": [
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.52.0"
       ]
     },
     {
@@ -16580,7 +16603,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.7",
+      "ref": "pkg:cargo/ytctl@1.21.9",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -16594,7 +16617,7 @@
         "pkg:cargo/hyper-util@0.1.21",
         "pkg:cargo/libc@0.2.191",
         "pkg:cargo/local-ip-address@0.6.13",
-        "pkg:cargo/marg@0.4.7",
+        "pkg:cargo/marg@0.4.8",
         "pkg:cargo/pem@4.0.0",
         "pkg:cargo/ratatui@0.30.2",
         "pkg:cargo/russh@0.65.0",
@@ -16616,7 +16639,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.7",
+      "ref": "pkg:cargo/ytserv@1.21.9",
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/base64@0.23.1",
@@ -16638,7 +16661,7 @@
         "pkg:cargo/lazy_static@1.5.1",
         "pkg:cargo/libc@0.2.191",
         "pkg:cargo/local-ip-address@0.6.13",
-        "pkg:cargo/marg@0.4.7",
+        "pkg:cargo/marg@0.4.8",
         "pkg:cargo/md-5@0.11.0",
         "pkg:cargo/openssl@0.10.81",
         "pkg:cargo/opentelemetry-otlp@0.33.1",
@@ -16655,8 +16678,8 @@
         "pkg:cargo/rppd@0.2.21",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/rustix@1.1.5",
-        "pkg:cargo/schema_guard@2.3.3",
-        "pkg:cargo/schema_guard_tokio@2.4.2",
+        "pkg:cargo/schema_guard@2.5.1",
+        "pkg:cargo/schema_guard_tokio@2.6.0",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.154",
         "pkg:cargo/shims@0.1.0",

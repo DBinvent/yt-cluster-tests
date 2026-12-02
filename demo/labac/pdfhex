@@ -1,0 +1,3 @@
+#!/bin/sh
+# pdfhex <file>: the file as bytea's text input - \x and its hex - for psql's \set (demo 3)
+exec perl -e 'local $/; open(my $f, "<:raw", $ARGV[0]) or die "pdfhex: $ARGV[0]: $!\n"; print "\\x", unpack("H*", <$f>);' "$1"

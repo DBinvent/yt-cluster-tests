@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# demo/lite/sqlite-prompt <file> [name]: the smoke leaf's screen - a SQLite prompt as an app's code
+# would talk to its file: plain SQL, each statement run once its ';' is typed, autocommit, a query's
+# rows as a table (as psql shows them), a change as how many rows it touched. No banner.
+import sqlite3
+import sys
+
+db = sys.argv[1]
+name = sys.argv[2] if len(sys.argv) > 2 else "sqlite"
+c = sqlite3.connect(db, timeout=10, isolation_level=None)
+
+
+def show(cur):
+    if cur.description is None:
+        print(f"ok, {cur.rowcount if cur.rowcount >= 0 else 0} row(s) changed")
+        return
+    cols = [d[0] for d in cur.description]
+    rows = [["" if v is None else str(v) for v in r] for r in cur.fetchall()]
+    w = [max([len(h)] + [len(r[i]) for r in rows]) for i, h in enumerate(cols)]
+    print(" " + " | ".join(h.ljust(w[i]) for i, h in enumerate(cols)))
+    print("-" + "-+-".join("-" * x for x in w) + "-")
+    for r in rows:
+        print(" " + " | ".join(v.ljust(w[i]) for i, v in enumerate(r)))
+    print(f"({len(rows)} row{'' if len(rows) == 1 else 's'})")
+
+
+buf = ""
+while True:
+    try:
+        line = input(f"{name}> " if not buf else " " * len(name) + "> ")
+    except EOFError:
+        break
+    buf += line + "\n"
+    if not sqlite3.complete_statement(buf):
+        continue
+    try:
+        show(c.execute(buf))
+    except sqlite3.Error as e:
+        print(f"error: {e}")
+    buf = ""

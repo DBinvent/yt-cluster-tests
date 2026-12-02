@@ -19,9 +19,12 @@ RUN apt-get-update -q && apt-get install -qy --no-install-recommends \
 # libpq) are fetched too. libexpat1 is needed by the embedded libpython but is
 # not in the Depends. The index is refreshed in this layer, so a cached one
 # cannot point at superseded versions.
+# [apt-retry] the install three times, a minute apart, the index read again between: the mirrors
+# went unreachable for minutes once, past each download's own retries (the nightly of 2026-11-29)
 COPY yt-cluster.deb /tmp/yt-cluster.deb
 RUN apt-get-update -q \
-    && apt-get install -qy /tmp/yt-cluster.deb libexpat1 \
+    && for i in 1 2 3; do apt-get install -qy /tmp/yt-cluster.deb libexpat1 && break; \
+         [ $i -lt 3 ] || exit 1; sleep 60; apt-get-update -q; done \
     && rm -f /tmp/yt-cluster.deb && rm -rf /var/lib/apt/lists/*
 RUN ldconfig \
     && test -x /usr/local/bin/yt-cluster/ytserv \

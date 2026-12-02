@@ -38,7 +38,7 @@ start_node() { # start_node <node>: a fresh container for it
 echo "Starting ${#NODES[@]} nodes in ${#CLUSTERS[@]} clusters..."
 # the leaves of an earlier run (85_lite.sh, 87_load.sh) go first: one still running signs
 # in to the new upper cluster, and its pending CA is one more than 15_store.sh counts
-rh "docker rm -f l1 lt1 lt2 lt3 tt1 tt2 tt3 >/dev/null 2>&1; true"
+rh "docker rm -f l1 lt1 lt2 lt3 tt1 tt2 tt3 sl0 sl1 sl2 sl3 >/dev/null 2>&1; true"
 for n in "${NODES[@]}"; do start_node "$n"; done
 
 # A node whose container is not there is started again, once per wait. Twice a
@@ -112,7 +112,7 @@ for n in "${NODES[@]}"; do
 	# nine PostgreSQL+ytserv pairs on one host: the compiled 100ms ping deadline is
 	# far too tight, same as the six-node fixture only more so.
 	sql+="insert into $YX_CFG (name,module,value) values ('tcp_timeout_ms','C','2000');"
-	# [sync-off] (yt-cluster TODO 0) ytserv's WAL unsynced: a test node is killed, never its host
+	# [sync-off] (yt-cluster TODO 1) ytserv's WAL unsynced: a test node is killed, never its host
 	[ "${YX_DISK_SYNC:-off}" = on ] || sql+="insert into $YX_CFG (name,module,value) values ('fs_sync','C','false');"
 	sql+="insert into $YX_CFG (name,module,value) values ('az','C','${NODE_AZ[$n]}');"
 

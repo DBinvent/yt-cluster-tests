@@ -11,9 +11,12 @@ concurrency:
 
 jobs:
   build:
-    runs-on:
-      group: Default
-      labels: [ self-hosted ]
+    # GitHub-hosted, as scout.yml and trivy.yml: a public repository, so free, and no fork's pull
+    # request on a machine of ours; the self-hosted runner is the apt publish's, and a job
+    # queued for it waited there behind it
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout

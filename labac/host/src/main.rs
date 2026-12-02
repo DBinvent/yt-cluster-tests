@@ -1,3 +1,4 @@
+// Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! labac-host: the host program of the labac login environment (`yt-cluster-tests/labac`).
 //!
 //! signon is a library: a site of its own mounts it and decides what a sign-in gives. This is
@@ -212,6 +213,11 @@ struct FixRule {
     level_name: Option<String>,
     #[serde(default)]
     level_value: Option<String>,
+    /// a label the rule gives (`department` = `$1`): one access group, told apart by its labels
+    #[serde(default)]
+    label_key: Option<String>,
+    #[serde(default)]
+    label_value: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -219,6 +225,9 @@ struct FixRule {
 struct FixResource {
     kind: String,
     id: String,
+    /// the resource's labels, an entry's label condition matches them
+    #[serde(default)]
+    labels: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -229,6 +238,9 @@ struct FixEntry {
     resource: String,
     group: String,
     level: i16,
+    /// a label condition: `key` - the resource's label is the person's - or `key=value`, the person's
+    #[serde(default)]
+    label: Option<String>,
 }
 
 /// The fixture into signon's tables, in place of what they held: the rules read the id_token's
@@ -252,15 +264,15 @@ async fn seed(file: &str) -> anyhow::Result<()> {
     for r in &fixture.rules {
         let kind = labac::MatchKind::parse(&r.kind).ok_or_else(|| anyhow!("rule {}: no match kind {}", r.pattern, r.kind))?;
         labac::add_rule(&pool, &labac::Rule { id: 0, source: "oidc".into(), claim: "groups".into(), kind, pattern: r.pattern.clone(),
-            group: r.group.clone(), label_key: None, label_value: None, level: 0, ceiling: None, pg_role: r.pg_role.clone(),
+            group: r.group.clone(), label_key: r.label_key.clone(), label_value: r.label_value.clone(), level: 0, ceiling: None, pg_role: r.pg_role.clone(),
             level_name: r.level_name.clone(), level_value: r.level_value.clone() }).await?;
     }
     for r in &fixture.resources {
-        labac::put_resource(&pool, &labac::Resource { kind: r.kind.clone(), id: r.id.clone(), ..Default::default() }).await?;
+        labac::put_resource(&pool, &labac::Resource { kind: r.kind.clone(), id: r.id.clone(), labels: r.labels.clone(), ..Default::default() }).await?;
     }
     for e in &fixture.entries {
         labac::add_entry(&pool, &labac::Entry { kind: e.kind.clone(), resource: e.resource.clone(), group: e.group.clone(), level: e.level,
-            ..Default::default() }).await?;
+            label: e.label.clone(), ..Default::default() }).await?;
     }
     println!("{} rules, {} resources, {} entries", fixture.rules.len(), fixture.resources.len(), fixture.entries.len());
     Ok(())

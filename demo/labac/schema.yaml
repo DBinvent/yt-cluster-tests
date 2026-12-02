@@ -1,0 +1,18 @@
+# demo/labac: demo 3's table, deployed by schema_guard under lsr on a YT node: ytproxy adds the
+# department and the level to every statement. `file` is the column the group `staff` encrypts.
+database:
+  - schemaName: public
+    tables:
+      - table:
+          tableName: docs
+          description: a document - its department, its security access level, its file
+          security: {schemaPath: {dml: [dept], sal: [sal]}, alias: dept}
+          columns:
+            - column: {name: id, type: int, constraint: {primaryKey: true}}
+            - column: {name: dept, type: text}
+            - column: {name: sal, type: smallint}
+            - column: {name: title, type: text}
+            - column: {name: file, type: bytea}
+          grant:
+            - {all: labac_staff}
+            - {all: app}

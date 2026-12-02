@@ -1,3 +1,18 @@
+```
+╔════════════════════════════╗
+║   ███████╗  ███████╗   2 2 ║
+║   ██╔═══██╗ ██╔═══██╗  0 0 ║
+║   ██║   ██║ ███████╔╝  1 2 ║
+║   ██║   ██║ ██╔═══██╗  9 6 ║
+║ _ ███████╔╝ ███████╔╝  _(c)║
+║(_)╚══════╝  ╚══════╝  | |  ║
+║___  ____   _____ _ __ | |_ ║
+║| | '_ \ \ / / _ \ '_ \| __|║
+║| | | | \ V /  __/ | | | |_ ║
+║|_|_| |_|\_/ \___|_| |_|\__|║
+╚════════════════════════════╝
+```
+
 # YT Cluster Integration Tests
 
 **YT Cluster** [![trivy](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml)

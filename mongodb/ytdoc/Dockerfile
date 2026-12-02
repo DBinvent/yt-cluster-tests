@@ -25,10 +25,14 @@ RUN set -eux; \
     done; \
     test -n "$so"; \
     find "$E" -name 'yt_cluster*.so' ! -path "$so" -delete; \
-    cp "$so" "$(pg_config --pkglibdir)/yt_cluster.so"; \
-    cp "$E/yt_cluster.control" "$E"/yt_cluster--*.sql "$(pg_config --sharedir)/extension/"; \
+    # [pg19] the image's own major's pg_config, as ytcluster_dist's Dockerfile has it: the base
+    # image's PATH also holds another major's (19's, pulled by a metapackage), which put the
+    # extension where PostgreSQL 18 never looks and missed DocumentDB's (2026-11-29)
+    PGC="/usr/lib/postgresql/$PG_MAJOR/bin/pg_config"; \
+    cp "$so" "$("$PGC" --pkglibdir)/yt_cluster.so"; \
+    cp "$E/yt_cluster.control" "$E"/yt_cluster--*.sql "$("$PGC" --sharedir)/extension/"; \
     "$B/ytserv" --version; \
-    test -f "$(pg_config --sharedir)/extension/documentdb.control"
+    test -f "$("$PGC" --sharedir)/extension/documentdb.control"
 
 COPY --from=docdb /home/documentdb/gateway/pg_documentdb_gw/target/release-with-symbols/documentdb_gateway \
     /usr/local/bin/documentdb_gateway

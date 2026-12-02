@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-tests nightly/nightly.sh, `security_report`), run 20261128-040032, 2026-11-28 07:42 UTC:
+The nightly's scan (yt-cluster-tests nightly/nightly.sh, `security_report`), run 20261130-040041, 2026-11-30 13:55 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬──────────┬─────────────────┐
 │              Target              │   Type   │ Vulnerabilities │
 ├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       950       │
+│ dbinvent/yt:latest (debian 13.8) │  debian  │       952       │
 ├──────────────────────────────────┼──────────┼─────────────────┤
 │ usr/local/bin/gosu               │ gobinary │        0        │
 └──────────────────────────────────┴──────────┴─────────────────┘
@@ -60,7 +60,7 @@ Report Summary
 ┌──────────────────────────────────┬──────────┬─────────────────┐
 │              Target              │   Type   │ Vulnerabilities │
 ├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       70        │
+│ dbinvent/yt:latest (debian 13.8) │  debian  │       69        │
 ├──────────────────────────────────┼──────────┼─────────────────┤
 │ usr/local/bin/gosu               │ gobinary │        0        │
 └──────────────────────────────────┴──────────┴─────────────────┘
@@ -71,7 +71,7 @@ Legend:
 
 dbinvent/yt:latest (debian 13.8)
 ================================
-Total: 70 (HIGH: 69, CRITICAL: 1)
+Total: 69 (HIGH: 68, CRITICAL: 1)
 
 ┌─────────────────────────┬─────────────────┬──────────┬──────────────┬──────────────────────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
 │         Library         │  Vulnerability  │ Severity │    Status    │          Installed Version           │ Fixed Version │                            Title                             │
@@ -246,10 +246,6 @@ Total: 70 (HIGH: 69, CRITICAL: 1)
 │                         │ CVE-2026-86138  │          │              │                                      │               │ libxml2: libxml2: Arbitrary code execution via heap-based    │
 │                         │                 │          │              │                                      │               │ buffer overflow                                              │
 │                         │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-86138                   │
-│                         ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
-│                         │ CVE-2026-86139  │          │              │                                      │               │ libxml2: libxml2: Integer overflow in xmlURIEscapeStr may    │
-│                         │                 │          │              │                                      │               │ lead to arbitrary code execution...                          │
-│                         │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-86139                   │
 │                         ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
 │                         │ CVE-2026-86140  │          │              │                                      │               │ libxml2: libxml2: Arbitrary code execution via stack-based   │
 │                         │                 │          │              │                                      │               │ buffer overflow in xmlSnprintfElements                       │

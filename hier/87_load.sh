@@ -9,6 +9,10 @@
 #   turso  (Phase 2) containers tt1 tt2 tt3 running yt-turso-load: an application on Turso
 #          with the lite node inside it (yt-cluster-lite yt-turso-load, built on this host:
 #          YT_TURSO_LOAD_BIN, else its target/release), its load like pgbench's
+#   sqlite (Phase 3) containers sl1 sl2 sl3 running ./yt-sqlite-load, yt-turso-load's twin: a
+#          SQLite file with the lite node as SQLite's loadable extension (yt-cluster-lite
+#          yt-sqlite's libyt.so, built on this host: YT_SQLITE_EXT, else its target/release) in
+#          the container's python3, the same load, the same files and status
 #
 # The database, the same on all 6 nodes before the load (one deterministic script, no
 # copy): 7 schemas - `common`, with one table of YX_LOAD_ROWS rows (1M), and one schema of
@@ -61,11 +65,18 @@ case "$LEAF" in
 	turso)
 		LITES=(tt1 tt2 tt3)
 		TL_BIN="${YT_TURSO_LOAD_BIN:-$LITE_ROOT/target/release/yt-turso-load}"
+		APP=yt-turso-load
 		[ -x "$TL_BIN" ] || { bad "no $TL_BIN: cargo build --release -p yt-turso-load in yt-cluster-lite"; summary; } ;;
-	*) bad "YX_LOAD_LEAF=$LEAF: pg or turso"; summary ;;
+	sqlite)
+		LITES=(sl1 sl2 sl3)
+		TL_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/yt-sqlite-load"
+		SQLITE_EXT="${YT_SQLITE_EXT:-$LITE_ROOT/yt-sqlite/target/release/libyt.so}"
+		APP=yt-sqlite-load
+		[ -f "$SQLITE_EXT" ] || { bad "no $SQLITE_EXT: cargo build --release in yt-cluster-lite/yt-sqlite"; summary; } ;;
+	*) bad "YX_LOAD_LEAF=$LEAF: pg, turso or sqlite"; summary ;;
 esac
 echo "  leaves: $LEAF (${LITES[*]})"
-TW=/var/lib/ytt   # a Turso leaf's files in its container: the database, w/ its status, go, stop and dumps
+TW=/var/lib/ytt   # an app leaf's files in its container (Turso or SQLite): the database, w/ its status, go, stop and dumps
 # a uuid of this run each: the cluster keeps a lite node's approval under its uuid, and a
 # container made again has another CA
 RUN="$(date +%s)"
@@ -136,13 +147,16 @@ csv() { local IFS=,; echo "$*"; }
 # leaf_start <name> <uuid>: up, with the initial database, linking (not approved yet)
 leaf_start() {
 	local LN="$1" LU="$2" up o
-	if [ "$LEAF" = turso ]; then
+	if [ "$LEAF" != pg ]; then
 		rh "docker run -d --name $LN --hostname $LN --network $YX_NET --entrypoint sleep $YX_IMAGE infinity >/dev/null" || return 1
-		put_file "$TL_BIN" "$LN" /usr/local/bin/yt-turso-load || return 1
-		o="$(rh "docker exec $LN sh -c 'mkdir -p $TW/w && yt-turso-load init --db $TW/leaf.db --rows $ROWS --accounts $ACCOUNTS --schemas $(csv "${SCHEMAS[@]}")' 2>&1" || true)"
+		put_file "$TL_BIN" "$LN" /usr/local/bin/$APP || return 1
+		rh "docker exec $LN chmod 755 /usr/local/bin/$APP"
+		# a SQLite leaf: the extension its python3 loads
+		[ "$LEAF" = sqlite ] && { put_file "$SQLITE_EXT" "$LN" /usr/local/lib/libyt.so || return 1; }
+		o="$(rh "docker exec $LN sh -c 'mkdir -p $TW/w && $APP init --db $TW/leaf.db --rows $ROWS --accounts $ACCOUNTS --schemas $(csv "${SCHEMAS[@]}")' 2>&1" || true)"
 		case "$o" in *"init: done"*) ;; *) bad "P3 $LN: the initial database: $(printf '%s' "$o" | tail -2 | tr '\n' ' ')"; return 1 ;; esac
 		# its initial database, dumped as the cluster's was before the load (review of 2026-11-13)
-		rh "docker exec $LN yt-turso-load dump --db $TW/leaf.db --dir $TW/initial >/dev/null 2>&1; true"
+		rh "docker exec $LN $APP dump --db $TW/leaf.db --dir $TW/initial >/dev/null 2>&1; true"
 		same=1
 		for t in "${TABLES[@]}"; do
 			# md5sum on the file in the container: a `<` would be read on the docker host
@@ -150,7 +164,7 @@ leaf_start() {
 				"$(rh "md5sum < $DUMPS/initial/${t%%:*}.tsv | cut -d' ' -f1")" ] || { same=0; echo "     $LN ${t%%:*} differs before the load"; }
 		done
 		check "P1 $LN starts from the same database" "1" "$same"
-		rh "docker exec -d $LN sh -c 'yt-turso-load run --db $TW/leaf.db --dir $TW/w --uuid $LU --upper $hosts --root $ROOT \
+		rh "docker exec -d $LN sh -c '$APP run --db $TW/leaf.db --dir $TW/w --uuid $LU --upper $hosts --root $ROOT \
 			--cluster-db $YX_DB --schema s_$LN --tx $LITE_TX > $TW/log 2>&1'"
 		return 0
 	fi
@@ -176,27 +190,27 @@ leaf_start() {
 	cfg_write "$LN" cfg_ready C 1
 	return 0
 }
-leaf_fp() { if [ "$LEAF" = turso ]; then st "$1" fingerprint; else lt "$1" ca_fingerprint; fi; }
-leaf_tls() { if [ "$LEAF" = turso ]; then [ "$(st "$1" tls)" = true ]; else case "$(lt "$1" link_tls)" in *"calls are TLS"*) return 0 ;; esac; return 1; fi; }
-leaf_count() { if [ "$LEAF" = turso ]; then st "$1" "rows $2"; else q "$1" "select count(*) from $2"; fi; }
+leaf_fp() { if [ "$LEAF" != pg ]; then st "$1" fingerprint; else lt "$1" ca_fingerprint; fi; }
+leaf_tls() { if [ "$LEAF" != pg ]; then [ "$(st "$1" tls)" = true ]; else case "$(lt "$1" link_tls)" in *"calls are TLS"*) return 0 ;; esac; return 1; fi; }
+leaf_count() { if [ "$LEAF" != pg ]; then st "$1" "rows $2"; else q "$1" "select count(*) from $2"; fi; }
 # its own schema captured, the rest only applied (a Turso leaf captures its own at its start)
 leaf_capture() {
-	if [ "$LEAF" = turso ]; then check "P3 $1 captures its own schema's two tables" "2" "$(st "$1" captured)"; return 0; fi
+	if [ "$LEAF" != pg ]; then check "P3 $1 captures its own schema's two tables" "2" "$(st "$1" captured)"; return 0; fi
 	q "$1" "select yt_setup('s_$1.accounts'); select yt_setup('s_$1.history');" >/dev/null
 	check "P3 $1 captures its own schema's two tables" "2" \
 		"$(q "$1" "select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace s on s.oid = c.relnamespace
 		           where s.nspname = 's_$1' and t.tgname like 'zytsync%' and t.tgname not like 'zytsynct%'")"
 }
-leaf_load() { if [ "$LEAF" = turso ]; then rh "docker exec $1 touch $TW/w/go"; else start_pgbench "$1" "s_$1" "" "-t $LITE_TX"; fi; }
+leaf_load() { if [ "$LEAF" != pg ]; then rh "docker exec $1 touch $TW/w/go"; else start_pgbench "$1" "s_$1" "" "-t $LITE_TX"; fi; }
 leaf_load_done() {
-	if [ "$LEAF" = turso ]; then case "$(st "$1" load)" in "done $LITE_TX") echo 1 ;; *) echo 0 ;; esac
+	if [ "$LEAF" != pg ]; then case "$(st "$1" load)" in "done $LITE_TX") echo 1 ;; *) echo 0 ;; esac
 	else pgbench_done "$1"; fi
 }
-leaf_log() { if [ "$LEAF" = turso ]; then rh "docker exec $1 tail -3 $TW/log 2>/dev/null; true"; else rh "docker logs $1 2>&1 | tail -3"; fi; }
+leaf_log() { if [ "$LEAF" != pg ]; then rh "docker exec $1 tail -3 $TW/log 2>/dev/null; true"; else rh "docker logs $1 2>&1 | tail -3"; fi; }
 # leaf_dump <name> <dir on the docker host>: every table, in key order, as COPY's text
 leaf_dump() {
 	local t
-	if [ "$LEAF" = turso ]; then
+	if [ "$LEAF" != pg ]; then
 		rh "docker exec $1 touch $TW/w/stop"
 		for _ in $(seq 1 90); do rh "docker exec $1 test -f $TW/w/dumped" && break; sleep 2; done
 		rh "docker exec $1 test -f $TW/w/dumped" || { bad "P6 $1 did not dump its tables: $(leaf_log "$1" | tr '\n' ' ')"; return; }
@@ -326,7 +340,7 @@ for LN in "${LITES[@]}"; do
 	for n in "${LITES[@]}"; do
 		got=0
 		for _ in $(seq 1 60); do
-			if [ "$LEAF" = turso ]; then
+			if [ "$LEAF" != pg ]; then
 				# its status counts rows, not values: the owner's load and the closing row, or the
 				# closing row alone; the dumps say the rest
 				want_n=1; [ "$n" = "$LN" ] && want_n=$((LITE_TX + 1))
@@ -346,7 +360,7 @@ done
 # ── settled: nothing changes any more, the cluster nodes agree ───────────────
 round() { local n t; for n in "${CL_UPPER[@]}" "${LITES[@]}"; do for t in "${TABLES[@]}"; do
 	[ "$t" = common.big:id ] && continue
-	if [ "$LEAF" = turso ] && [[ " ${LITES[*]} " == *" $n "* ]]; then
+	if [ "$LEAF" != pg ] && [[ " ${LITES[*]} " == *" $n "* ]]; then
 		# the md5 of its dump it reports each few seconds: a balance that still changes shows
 		printf '%s %s %s\n' "$n" "${t%%:*}" "$(st "$n" "sum ${t%%:*}")"
 	else printf '%s %s %s\n' "$n" "${t%%:*}" "$(digest "$n" "$t")"; fi

@@ -759,9 +759,16 @@ for n in "${NODES[@]}"; do
 		"$(info "$n" "a:$APP2.public.cx2_t" table || true)"
 done
 q "$W" "begin; insert into cx2_t values (1, 'runtime'); select yt_complete(true); commit;" "$APP2" >/dev/null
-sleep 3
+# each node within 30 s: a node that is no party of the commit applies it after - the leader took
+# over 3 s once (the nightly of 2026-11-29), and the fixed sleep 3 read it as missing
 for n in "${NODES[@]}"; do
-	check "7b: $APP2.cx2_t's write from $W is on $n" "1" "$(q "$n" "select count(*) from cx2_t where id = 1" "$APP2")"
+	got=""
+	for _ in $(seq 1 30); do
+		got="$(q "$n" "select count(*) from cx2_t where id = 1" "$APP2")"
+		[ "$got" = "1" ] && break
+		sleep 1
+	done
+	check "7b: $APP2.cx2_t's write from $W is on $n" "1" "$got"
 done
 
 # skipped by the list, written locally on every node's unsynced catalog: let go

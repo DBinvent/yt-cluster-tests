@@ -1,0 +1,22 @@
+{
+  "rules": [
+    { "kind": "regex", "pattern": "^/dept/([a-z0-9_]+)$", "group": "staff", "label_key": "department", "label_value": "$1", "pg_role": "labac_staff" },
+    { "kind": "regex", "pattern": "^/clearance/([0-9]+)$", "level_name": "sal", "level_value": "$1" },
+    { "kind": "regex", "pattern": "^/enc/([0-9]+)$", "level_name": "enc", "level_value": "$1" },
+    { "kind": "name",  "pattern": "/exec", "label_key": "scope", "label_value": "all" }
+  ],
+  "resources": [
+    { "kind": "dept", "id": "dept1", "labels": { "department": "dept1" } },
+    { "kind": "dept", "id": "dept2", "labels": { "department": "dept2" } },
+    { "kind": "dept", "id": "dept3", "labels": { "department": "dept3" } },
+    { "kind": "dept", "id": "sales", "labels": { "department": "sales" } },
+    { "kind": "dept", "id": "eng", "labels": { "department": "eng" } },
+    { "kind": "dept", "id": "hr", "labels": { "department": "hr" } },
+    { "kind": "dept", "id": "finance", "labels": { "department": "finance" } },
+    { "kind": "dept", "id": "legal", "labels": { "department": "legal" } }
+  ],
+  "entries": [
+    { "kind": "dept", "resource": "*", "group": "staff", "label": "department", "level": 4 },
+    { "kind": "dept", "resource": "*", "group": "staff", "label": "scope=all", "level": 1 }
+  ]
+}

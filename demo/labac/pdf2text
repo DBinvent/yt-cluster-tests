@@ -1,0 +1,4 @@
+#!/bin/sh
+# pdf2text: a bytea's text output on stdin (\x and hex, as psql prints it) to pdftotext - the
+# document's text on stdout (demo 3)
+perl -ne 's/^\s*\\x//; s/\s+$//; print pack("H*", $_) if length' | pdftotext - -

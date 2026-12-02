@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+# [sqlite-leaf] yt-turso-load's twin for a SQLite file: the lite node as SQLite's loadable
+# extension (yt-cluster-lite yt-sqlite, `libyt.so`) in this process's sqlite3, a leaf of a YT
+# Cluster, and the same load like pgbench's - so 87_load.sh drives it as it drives a Turso
+# leaf (YX_LOAD_LEAF=sqlite): the same commands, the same files in <dir>, the same status keys.
+#
+#   yt-sqlite-load init --db <file> --rows <n> --accounts <n> --schemas common,s_a,...
+#       the database before the load: `common.big` with <rows> rows, and in each other schema
+#       `accounts` (<accounts> rows) and `history` - a cluster table `s.t` is the table named
+#       "s.t" here (yt-sqlite's README, "Tables and names")
+#   yt-sqlite-load run --db <file> --dir <dir> --uuid <uuid> --upper <hosts> --root <SHA256:...>
+#                      --cluster-db <name> --schema <s> --tx <n> [--key-dir <dir>] [--ext <libyt.so>]
+#       the lite node on <file>: its schema's two tables captured, every other table synced down,
+#       linked; in <dir>: `status` rewritten each second; `go` (made by the test): <tx>
+#       transactions on <s>; `stop`: once nothing waits to go up and it caught up, every table
+#       dumped to <dir>/dump/<table>.tsv - PostgreSQL's COPY text, in key order - and the end
+#   yt-sqlite-load dump --db <file> --dir <dir> [--ext <libyt.so>]
+#       each table to <dir>/<table>.tsv, as `run` dumps them
+#   yt-sqlite-load app --db <file> --dir <dir> --uuid <uuid> --upper <hosts> --root <SHA256:...>
+#                      --cluster-db <name> --tables t1,t2 [--create <sql>] [--key-dir <dir>] [--ext <libyt.so>]
+#       an application's file, no load (the demo's smoke leaf, ../demo/lite): <sql> run first (its
+#       tables made), the named tables captured, every other synced down, linked; <dir>/status
+#       rewritten each second (granted, tls, caught_up, waiting, fingerprint) until <dir>/stop
+#
+# The extension: --ext, else $YT_SQLITE_EXT, else /usr/local/lib/libyt.so.
+import hashlib
+import json
+import os
+import sqlite3
+import sys
+import time
+
+EXT_DEFAULT = "/usr/local/lib/libyt.so"
+
+
+def utc_text(t=None):
+    """a time as PostgreSQL writes a timestamptz in UTC, whole seconds (yt-turso-load's utc_text)"""
+    return time.strftime("%Y-%m-%d %H:%M:%S+00", time.gmtime(int(time.time() if t is None else t)))
+
+
+def say(s):
+    print(f"{utc_text()} {s}", flush=True)
+
+
+def md5hex(s):
+    return hashlib.md5(s.encode()).hexdigest()
+
+
+def q(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def args():
+    if len(sys.argv) < 2:
+        return "", {}
+    cmd, m, a = sys.argv[1], {}, sys.argv[2:]
+    for i in range(0, len(a) - 1, 2):
+        if a[i].startswith("--"):
+            m[a[i][2:]] = a[i + 1]
+    return cmd, m
+
+
+def need(m, k):
+    if k not in m:
+        raise SystemExit(f"yt-sqlite-load: --{k} is needed")
+    return m[k]
+
+
+def connect(path, ext=None):
+    c = sqlite3.connect(path, timeout=10, isolation_level=None)
+    if ext:
+        c.enable_load_extension(True)
+        c.load_extension(ext)
+        c.enable_load_extension(False)
+    return c
+
+
+def ext_of(m):
+    return m.get("ext") or os.environ.get("YT_SQLITE_EXT") or EXT_DEFAULT
+
+
+# ── init ──────────────────────────────────────────────────────────────────────
+def init(m):
+    c = connect(need(m, "db"))
+    rows, accounts = int(need(m, "rows")), int(need(m, "accounts"))
+    for s in [x for x in need(m, "schemas").split(",") if x]:
+        if s == "common":
+            c.executescript('DROP TABLE IF EXISTS "common.big";'
+                            'CREATE TABLE "common.big" (id bigint PRIMARY KEY, v text NOT NULL, n int NOT NULL);')
+            c.execute("BEGIN")
+            c.executemany('INSERT INTO "common.big" VALUES (?, ?, ?)',
+                          ((i, md5hex(str(i)), (i * 7919) % 100003) for i in range(1, rows + 1)))
+            c.execute("COMMIT")
+            continue
+        a, h = q(f"{s}.accounts"), q(f"{s}.history")
+        c.executescript(f"DROP TABLE IF EXISTS {a}; DROP TABLE IF EXISTS {h};"
+                        f"CREATE TABLE {a} (aid int PRIMARY KEY, abalance int NOT NULL DEFAULT 0, filler text NOT NULL);"
+                        f"CREATE TABLE {h} (hid bigint PRIMARY KEY, aid int NOT NULL, delta int NOT NULL, mtime timestamptz NOT NULL);")
+        c.execute("BEGIN")
+        c.executemany(f"INSERT INTO {a} VALUES (?, 0, ?)", ((i, md5hex(f"{i}{s}")) for i in range(1, accounts + 1)))
+        c.execute("COMMIT")
+    c.close()
+    say("init: done")
+
+
+# ── dump: COPY text, key order ────────────────────────────────────────────────
+def float_text(f):
+    if f != f:
+        return "NaN"
+    if f in (float("inf"), float("-inf")):
+        return "Infinity" if f > 0 else "-Infinity"
+    a = abs(f)
+    if a != 0.0 and not (1e-4 <= a < 1e15):
+        mant, exp = f"{f:e}".split("e")
+        mant = mant.rstrip("0").rstrip(".")
+        x = int(exp)
+        return f"{mant}e{'-' if x < 0 else '+'}{abs(x):02d}"
+    r = repr(f)
+    return r[:-2] if r.endswith(".0") else r
+
+
+def copy_text(v, decl):
+    if v is None:
+        return "\\N"
+    if isinstance(v, int):
+        return ("t" if v else "f") if "bool" in decl.lower() else str(v)
+    if isinstance(v, float):
+        return float_text(v)
+    if isinstance(v, bytes):
+        return "\\\\x" + v.hex()
+    s = str(v)
+    for a, b in (("\\", "\\\\"), ("\t", "\\t"), ("\n", "\\n"), ("\r", "\\r"), ("\b", "\\b"), ("\f", "\\f"), ("\v", "\\v")):
+        s = s.replace(a, b)
+    return s
+
+
+def tables(c):
+    return [r[0] for r in c.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'yt\\_%' ESCAPE '\\' "
+        "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name")]
+
+
+def table_text(c, t):
+    cols = list(c.execute(f"SELECT name, type, pk FROM pragma_table_info('{t.replace(chr(39), chr(39) * 2)}') ORDER BY cid"))
+    decl = [r[1] or "" for r in cols]
+    keys = sorted((r[2], q(r[0])) for r in cols if r[2] > 0)
+    order = ", ".join(k for _, k in keys) or "rowid"
+    out = []
+    for r in c.execute(f"SELECT * FROM {q(t)} ORDER BY {order}"):
+        out.append("\t".join(copy_text(v, d) for v, d in zip(r, decl)))
+    return "".join(x + "\n" for x in out)
+
+
+def dump(c, d):
+    os.makedirs(d, exist_ok=True)
+    ts = tables(c)
+    for t in ts:
+        with open(os.path.join(d, f"{t}.tsv"), "w") as f:
+            f.write(table_text(c, t))
+    return len(ts)
+
+
+# ── run ───────────────────────────────────────────────────────────────────────
+class Lcg:
+    """the load's values, the same for the same seed (yt-turso-load's Lcg)"""
+    def __init__(self, seed):
+        self.s = seed & 0xFFFFFFFFFFFFFFFF
+
+    def next(self, n):
+        self.s = (self.s * 6364136223846793005 + 1442695040888963407) & 0xFFFFFFFFFFFFFFFF
+        return (self.s >> 33) % n
+
+
+def info(c):
+    try:
+        return json.loads(c.execute("SELECT yt_info()").fetchone()[0])
+    except Exception as e:  # the link is the extension's: a failed read is a problem to show, not an end
+        return {"problem": f"yt_info: {e}"}
+
+
+def run(m):
+    d = need(m, "dir")
+    os.makedirs(d, exist_ok=True)
+    uuid, schema, tx = need(m, "uuid"), need(m, "schema"), int(need(m, "tx"))
+    upper, root = need(m, "upper"), need(m, "root")
+    c = connect(need(m, "db"), ext_of(m))
+    own = [f"{schema}.accounts", f"{schema}.history"]
+    # its own schema's two tables captured, both ways; every other table only comes down
+    for t in own:
+        c.execute("SELECT yt_setup(?)", (t,)).fetchone()
+    for t in tables(c):
+        if t not in own:
+            c.execute("SELECT yt_sync(?)", (t,)).fetchone()
+    # the settings yt_link reads (module L): this node's uuid, its database's name above, its CA's dir
+    for k, v in (("uuid", uuid), ("cluster_db", need(m, "cluster-db")), ("key_dir", m.get("key-dir") or os.path.join(d, "key"))):
+        c.execute("INSERT INTO yt_config (name, module, value) VALUES (?, 'L', ?) "
+                  "ON CONFLICT (module, name) DO UPDATE SET value = excluded.value", (k, v))
+    fp = c.execute("SELECT yt_link(?, ?)", (upper, root)).fetchone()[0]
+    say(f"fingerprint {fp}")
+    say(f"approve: ytctl --skv-approve {uuid} --fingerprint {fp}")
+
+    a, h = q(own[0]), q(own[1])
+    accounts = max(1, c.execute(f"SELECT count(*) FROM {a}").fetchone()[0])
+    hid = c.execute(f"SELECT coalesce(max(hid), 0) FROM {h}").fetchone()[0]
+    rng = Lcg(int(uuid.replace("-", ""), 16))
+    load, done, turn, sums = "waiting", 0, 0, {}
+    while True:
+        time.sleep(1)
+        turn += 1
+        st = info(c)
+        # the load: once the test says go - it checked this node pulled what the cluster had - and
+        # the node is linked over TLS
+        if done < tx and os.path.exists(os.path.join(d, "go")) and st.get("tls"):
+            say(f"load: {tx} transactions on {schema}")
+            while done < tx:
+                aid, delta = rng.next(accounts) + 1, rng.next(10001) - 5000
+                hid += 1
+                try:
+                    c.execute("BEGIN")
+                    c.execute(f"UPDATE {a} SET abalance = abalance + ? WHERE aid = ?", (delta, aid))
+                    c.execute(f"INSERT INTO {h} (hid, aid, delta, mtime) VALUES (?, ?, ?, ?)", (hid, aid, delta, utc_text()))
+                    c.execute("COMMIT")
+                except sqlite3.Error as e:
+                    try:
+                        c.execute("ROLLBACK")
+                    except sqlite3.Error:
+                        pass
+                    say(f"load: a transaction failed: {e}")
+                    # what the database holds: a COMMIT that failed may still have gone through
+                    hid, n = c.execute(f"SELECT coalesce(max(hid), 0), count(*) FROM {h}").fetchone()
+                    done = min(n, tx)
+                    time.sleep(0.2)
+                    continue
+                done += 1
+            load = f"done {done}"
+            say(f"load: {done} transactions done")
+        b = lambda k: "true" if st.get(k) else "false"
+        s = (f"granted={b('granted')}\ntls={b('tls')}\ncaught_up={b('caught_up')}\nwaiting={st.get('waiting', '')}\n"
+             f"turns={st.get('turns', '')}\nload={load}\nfingerprint={fp}\ncaptured={len(own)}\n"
+             f"not_held={st.get('not_held', 0)}\nnot_sent={st.get('not_sent', 0)}\nnot_synced={st.get('not_synced', 0)}\n"
+             f"missed={st.get('missed', 0)}\napply_error=\nproblem={(st.get('problem') or '')}\n".replace("problem=None", "problem="))
+        for t in tables(c):
+            if t == "common.big":
+                continue
+            s += f"rows {t}={c.execute(f'SELECT count(*) FROM {q(t)}').fetchone()[0]}\n"
+            if t.endswith(".accounts"):
+                r = c.execute(f"SELECT filler FROM {q(t)} WHERE aid = 1").fetchone()
+                if r:
+                    s += f"filler1 {t}={str(r[0]).replace(chr(10), ' ')}\n"
+        # each table's digest - the md5 of its dump - every 5 seconds: what the test compares
+        if turn % 5 == 1:
+            for t in tables(c):
+                if t != "common.big":
+                    sums[t] = md5hex(table_text(c, t))
+        for t, v in sorted(sums.items()):
+            s += f"sum {t}={v}\n"
+        with open(os.path.join(d, "status.tmp"), "w") as f:
+            f.write(s)
+        os.replace(os.path.join(d, "status.tmp"), os.path.join(d, "status"))
+        if os.path.exists(os.path.join(d, "stop")):
+            # what it wrote passed up, and what the cluster had applied here: up to 2 minutes
+            for _ in range(120):
+                st = info(c)
+                if st.get("waiting") == 0 and st.get("caught_up"):
+                    break
+                time.sleep(1)
+            c.execute("SELECT yt_unlink()").fetchone()
+            n = dump(c, os.path.join(d, "dump"))
+            with open(os.path.join(d, "dumped"), "w") as f:
+                f.write(f"{n}\n")
+            say(f"stopped: {n} tables dumped to {os.path.join(d, 'dump')}")
+            return
+
+
+def app(m):
+    d = need(m, "dir")
+    os.makedirs(d, exist_ok=True)
+    uuid = need(m, "uuid")
+    c = connect(need(m, "db"), ext_of(m))
+    if m.get("create"):
+        c.executescript(m["create"])
+    own = [t for t in need(m, "tables").split(",") if t]
+    for t in own:
+        c.execute("SELECT yt_setup(?)", (t,)).fetchone()
+    for t in tables(c):
+        if t not in own:
+            c.execute("SELECT yt_sync(?)", (t,)).fetchone()
+    for k, v in (("uuid", uuid), ("cluster_db", need(m, "cluster-db")), ("key_dir", m.get("key-dir") or os.path.join(d, "key"))):
+        c.execute("INSERT INTO yt_config (name, module, value) VALUES (?, 'L', ?) "
+                  "ON CONFLICT (module, name) DO UPDATE SET value = excluded.value", (k, v))
+    fp = c.execute("SELECT yt_link(?, ?)", (need(m, "upper"), need(m, "root"))).fetchone()[0]
+    say(f"fingerprint {fp}")
+    say(f"approve: ytctl --skv-approve {uuid} --fingerprint {fp}")
+    while not os.path.exists(os.path.join(d, "stop")):
+        st = info(c)
+        b = lambda k: "true" if st.get(k) else "false"
+        s = (f"granted={b('granted')}\ntls={b('tls')}\ncaught_up={b('caught_up')}\nwaiting={st.get('waiting', '')}\n"
+             f"fingerprint={fp}\nproblem={st.get('problem') or ''}\n")
+        with open(os.path.join(d, "status.tmp"), "w") as f:
+            f.write(s)
+        os.replace(os.path.join(d, "status.tmp"), os.path.join(d, "status"))
+        time.sleep(1)
+    c.execute("SELECT yt_unlink()").fetchone()
+    say("stopped")
+
+
+def main():
+    cmd, m = args()
+    if cmd == "init":
+        init(m)
+    elif cmd == "run":
+        run(m)
+    elif cmd == "app":
+        app(m)
+    elif cmd == "dump":
+        c = connect(need(m, "db"))
+        say(f"dump: {dump(c, need(m, 'dir'))} tables")
+    else:
+        raise SystemExit("usage: yt-sqlite-load init|run|dump|app --db <file> ... (its header says the rest)")
+
+
+if __name__ == "__main__":
+    main()

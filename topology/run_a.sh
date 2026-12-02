@@ -41,7 +41,7 @@ case "$YX_GROUP" in
 esac
 # [split] YX_PART: the regular group in parts, each a fixture of its own (10_up first) and a
 # nightly suite of its own (topology-1 .. topology-4) - to rerun only a failed part, or run the
-# parts on docker hosts of their own at once (yt-cluster TODO 0). Empty: the whole group. Every
+# parts on docker hosts of their own at once (yt-cluster TODO 1). Empty: the whole group. Every
 # script starts from the fixture's config and a restarted cluster (pre_case), so a part needs
 # nothing of another. Balanced by the checks of the run of 2026-11-27 and the scripts' own times
 # (each step's line says its seconds): move a script between parts when one runs long

@@ -13,7 +13,7 @@
 #   JEPSEN_CASES="20 24" jepsen/nightly_cases.sh   only those cases (the nightly runs it in two halves)
 #
 # [todo-1] A case can run more than once: JEPSEN_REPEAT, `case=times` pairs, comma separated.
-# Unless set, case 2 runs 14 times while yt-cluster TODO.md 1 is open - an aborted write one node
+# Unless set, case 2 runs 14 times while yt-cluster TODO.md 2 is open - an aborted write one node
 # kept, seen in case 2 once in 14 runs or fewer, so one run a night says little of its fix (1.21.6's
 # min_size_floor). About 35 minutes more; each run its own line, and a run whose copies differ keeps
 # every node's files (run.sh: docker/<node>.files.tgz). JEPSEN_REPEAT=2=1 runs it once again.

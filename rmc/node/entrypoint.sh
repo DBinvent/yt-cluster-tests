@@ -13,7 +13,7 @@ CFG_TABLE=public.yt_config
 # PostgreSQL for the load client too: it connects over the test's own docker
 # network, so any address on it is trusted. Nothing else can reach that network.
 cat > /etc/postgresql/18/main/conf.d/yt.conf <<EOF
-# [sync-off] (yt-cluster TODO 0) a test node's disk writes unsynced: these containers are killed and
+# [sync-off] (yt-cluster TODO 1) a test node's disk writes unsynced: these containers are killed and
 # paused, never their host, so the page cache keeps every write; YX_DISK_SYNC=on for a run that wants it
 $( [ "${YX_DISK_SYNC:-off}" = on ] || printf 'fsync = off\nsynchronous_commit = off\nfull_page_writes = off\n' )
 max_prepared_transactions = 100

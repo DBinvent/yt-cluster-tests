@@ -1,1 +1,1 @@
-1.21.7 - the session lock and column encryption tested; topology and Jepsen in parts; the docker example on PostgreSQL 18
+1.21.8 - the projects YT builds from crates.io unit-tested in the nightly when they change; a failed build or a rerun runs again

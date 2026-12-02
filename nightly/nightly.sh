@@ -34,6 +34,10 @@
 #    Exit 77 is a skip: a suite whose outside service is not there (llm: the
 #    model service) tested nothing - recorded as skipped, neither passed nor
 #    failed, and it does not hold back the publish.
+#    deps (owner, 2026-11-29; 2026-11-30): the owner's own projects YT builds from crates.io (found
+#    in yt-cluster's Cargo.lock: etcd, diff-doc-rs, diff-data, marg, schema_guard, sge, shim ...),
+#    with rppd, signon, ytproxy and ytcluster_ui (DEPS_REPOS) - are watched as YT's own code is, and
+#    the unit tests of each one whose code changed run as a suite of its own, beside unit.
 #    jepsen: four of jepsen/'s cases (jepsen/nightly_cases.sh) on YX_HOST, about
 #    20 minutes - the ones that found most of jepsen/findings.md, judged as their
 #    retests were, as a suite of its own.
@@ -79,6 +83,11 @@
 #    nightly/coverage.yaml, coverage.md) and pushes them - the history on GitHub - on main
 #    and only when no other commit is waiting to be pushed; otherwise they wait
 #    for a hand push.
+# 8. Last, what a release would stop at: publish.sh yt's checks alone (PUBLISH_SH,
+#    default publish.sh beside the projects; no -y - its steps 1 to 4, their pulls
+#    included: nothing committed, pushed, published or sent), its output into
+#    BLOCKED_MD (default yt_blocked.md beside the projects), its BLOCKED lines first:
+#    whoever watches that file fixes what blocks. No publish.sh there, nothing run.
 #
 # Coverage comes after the release (owner, 2026-11-05: not a priority): a night with new
 # code runs plain, and the first night without any measures, when nightly/coverage.yaml is
@@ -149,7 +158,7 @@ LANE_HOST="${LANE_HOST:-}"
 LANE_SUITES="${LANE_SUITES:-topology topology-py}"
 # [split] fixture A's regular group in four parts, each a suite of its own (topology/run_a.sh
 # YX_PART), and jepsen's cases in two (jepsen/nightly_cases.sh JEPSEN_CASES): a failed part reruns
-# alone, and the parts can go to lanes of their own (yt-cluster TODO 0). The names they had -
+# alone, and the parts can go to lanes of their own (yt-cluster TODO 1). The names they had -
 # topology, jepsen - still stand for all their parts: in --suites, NIGHTLY_SUITES, LANE_SUITES,
 # and an earlier run's rows for --rerun-failed
 TOPOLOGY_PARTS="topology-1 topology-2 topology-3 topology-4"
@@ -184,10 +193,43 @@ in_lane() {
 LXC_SSH="${LXC_SSH:-}"
 # topology-py: fixture A's server-function scripts, on ytserv-all (the build with
 # Python functions); topology: the rest of it, on the regular ytserv
-ALL_SUITES="unit $TOPOLOGY_PARTS topology-py hier lxc migrate llm topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
+# [deps] the projects s_deps unit-tests when their code changed; the watch list names them too:
+# the owner's own projects (an origin at github.com/DBinvent or /vkrinitsyn) whose crates YT takes
+# from crates.io - found in yt-cluster's Cargo.lock, so a new one is never left out - with rppd and
+# signon, and ytproxy and ytcluster_ui, which the packages ship beside ytserv (owner, 2026-11-30)
+DEPS_FIXED="etcd rppd diff-doc-rs diff-data signon ytproxy ytcluster_ui"
+own_deps() {
+	python3 - "$GIT_ROOT" "$YT_PGXT/Cargo.lock" "$(basename "$TESTS")" <<'PY' 2>/dev/null || true
+import os, re, subprocess, sys, tomllib
+root, lock, tests = sys.argv[1], sys.argv[2], sys.argv[3]
+used = {p["name"] for p in tomllib.load(open(lock, "rb"))["package"] if p.get("source", "").startswith("registry+")}
+claimed = set()   # a crate counts once: its first project, not a second clone of it
+for d in sorted(os.listdir(root)):
+    top = os.path.join(root, d)
+    if d == tests or not os.path.exists(os.path.join(top, ".git")):
+        continue
+    url = subprocess.run(["git", "-C", top, "remote", "get-url", "origin"], capture_output=True, text=True).stdout
+    if not re.search(r"github\.com[:/](DBinvent|vkrinitsyn)/", url, re.I):
+        continue
+    names = set()
+    for dirpath, dirs, files in os.walk(top):
+        dirs[:] = [x for x in dirs if x not in ("target", "node_modules", ".git") and dirpath.count(os.sep) - top.count(os.sep) < 2]
+        if "Cargo.toml" in files:
+            try:
+                names.add(tomllib.load(open(os.path.join(dirpath, "Cargo.toml"), "rb")).get("package", {}).get("name"))
+            except Exception:
+                pass
+    mine = (names & used) - claimed
+    if mine:
+        claimed |= mine
+        print(d)
+PY
+}
+DEPS_REPOS="${DEPS_REPOS:-$( { echo $DEPS_FIXED; own_deps; } | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' ')}"
+ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
 # [short] the short set (owner, 2026-11-09): every suite but topo* and jepsen - `--suites short`;
 # it publishes when every suite of it passed, as a whole run does
-SHORT_SUITES="unit hier lxc migrate llm rmc"
+SHORT_SUITES="unit deps hier lxc migrate llm rmc"
 # [tui] ytctl's TUI is tested apart from the nightly (owner, 2026-11-09): yt-pgxt's
 # ytctl/tests/tui_test.sh, a suite per feature. Here ytctl's unit tests (unit) and its simple
 # use (lxc: install with --batch, purge, reinstall) only
@@ -195,7 +237,7 @@ SHORT_SUITES="unit hier lxc migrate llm rmc"
 # installs the package as an operator does, and jepsen's nodes run it in an image of
 # their own - asking for them would have every night measure again, since no measurement
 # can list them
-COV_EXEMPT="migrate $JEPSEN_PARTS pgbench-m2m"
+COV_EXEMPT="migrate deps $JEPSEN_PARTS pgbench-m2m"
 NIGHTLY_SUITES="$(expand_suites "${NIGHTLY_SUITES:-$ALL_SUITES}")"
 NIGHTLY_PUBLISH="${NIGHTLY_PUBLISH:-1}"
 # Where the builds' containers run (the extension, the glibc/EL9/musl targets):
@@ -291,9 +333,8 @@ for p in m["packages"]:
         d = os.path.dirname(p["manifest_path"])
         r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
         print(os.path.basename(r or d))'
-		echo etcd ytcluster_dist infra_apt
-		# ytproxy and yui: their own projects, which the packages ship beside ytserv (build_proxy_ui.sh)
-		echo ytproxy ytcluster_ui
+		# [deps] the projects YT takes from crates.io: a change of their code is a run (s_deps)
+		echo $DEPS_REPOS ytcluster_dist infra_apt
 	} | tr ' ' '\n' | grep -v '^$' | grep -vx "$(basename "$TESTS")" | sort -u | tr '\n' ' '
 }
 
@@ -325,6 +366,9 @@ CHANGED="$(join -a1 <(sort <<< "$CUR") <(sort <<< "$LAST") 2>/dev/null | awk 'NF
 # [security-gate] a run the gate stopped goes again, its sources changed or not
 # (security_step, below): a full run, as any - the build is the one it publishes
 [ -z "$CHANGED" ] && [ -f "$STATE/gate.blocked" ] && CHANGED="security-gate"
+# [rerun] --rerun-failed runs its failed suites whatever the sources (owner, 2026-11-29): their fix
+# may be in the test repository or a test's image, which the .rs fingerprint does not watch
+[ -z "$CHANGED" ] && [ "$RERUN" = 1 ] && CHANGED="--rerun-failed"
 TRIGGER=changes
 # coverage: measured when it is due (Coverage, above); one that did not leave a whole
 # file is not tried again on its own for these same sources
@@ -589,7 +633,7 @@ build() {
 s_unit() {
 	cd "$YT_PGXT" || return 1
 	local rc=0 lite_pid lite_out="$LOGS/unit-lite.out"
-	# [split] (yt-cluster TODO 0) the public repo beside it - the protos' crate, the lite node and
+	# [split] (yt-cluster TODO 1) the public repo beside it - the protos' crate, the lite node and
 	# yt-lite - at the same time: a target directory of its own, so neither waits on the other's
 	# build lock. Its output to a file of its own, put after this one's, so the counts read whole
 	(cd "$YT_LITE" && cargo test --workspace --no-fail-fast) > "$lite_out" 2>&1 & lite_pid=$!
@@ -597,6 +641,25 @@ s_unit() {
 	cargo test -p ytserv --features ytserv/rppd --bin ytserv-all --no-fail-fast || rc=1
 	wait "$lite_pid" || rc=1
 	cat "$lite_out"; rm -f "$lite_out"
+	return $rc
+}
+# [deps] the unit tests (--lib --bins: no integration test, they write beside the project) of
+# each of DEPS_REPOS whose .rs changed since the last tested run; a rerun tests every one of
+# them - its change is the reason it is run again. None changed: nothing to test, nothing failed
+s_deps() {
+	local r rc=0 todo=""
+	for r in $DEPS_REPOS; do case " $CHANGED " in *" $r "*) todo="${todo:+$todo }$r" ;; esac; done
+	[ -z "$todo" ] && [ "$RERUN" = 1 ] && todo="$DEPS_REPOS"
+	if [ -z "$todo" ]; then echo "no change in $DEPS_REPOS since the last tested run: nothing to test"; return 0; fi
+	for r in $todo; do
+		[ -d "$GIT_ROOT/$r/.git" ] || { echo "  FAIL  deps: no checkout of $r at $GIT_ROOT/$r"; rc=1; continue; }
+		# --bins alone for a project with no library (ytcluster_ui): --lib would fail it before any test
+		local which="--lib --bins"
+		(cd "$GIT_ROOT/$r" && cargo metadata --no-deps --format-version 1 --offline 2>/dev/null) \
+			| grep -q '"kind":\["\(lib\|rlib\|dylib\|cdylib\|staticlib\|proc-macro\)"' || which="--bins"
+		echo "== $r: cargo test --workspace $which"
+		(cd "$GIT_ROOT/$r" && cargo test --workspace $which --no-fail-fast) || rc=1
+	done
 	return $rc
 }
 # a command on topology's and hier's docker host (YX_HOST: an ssh target, or local)
@@ -766,7 +829,7 @@ s_rmc()             { rmc_prepare && on_rmc "$RMC_UP && ./test.sh" || rmc_logs r
 # [jepsen] four of jepsen/'s cases on YX_HOST (jepsen/nightly_cases.sh): this run holds
 # the lock (JEPSEN_LOCKED); each run's output, and a failed run's store, in the run's
 # logs (jepsen/)
-# [split] in two halves of about 27 minutes: jepsen-1 case 2's runs (TODO 1's), jepsen-2 the others
+# [split] in two halves of about 27 minutes: jepsen-1 case 2's runs (TODO 2's), jepsen-2 the others
 s_jepsen() { # <half>
 	local cases; case "$1" in 1) cases=2 ;; *) cases="20 24 25" ;; esac
 	cd "$TESTS/jepsen" && JEPSEN_LOCKED=1 JEPSEN_CASES="$cases" JEPSEN_OUT="$LOGS/jepsen-$1" ./nightly_cases.sh --deb "$SUITE_DEB"
@@ -846,6 +909,7 @@ run_suite() { # <suite>: where it writes its counts, then the suite
 	cov_suite "$1"
 	case "$1" in
 		unit) if [ "$COVERAGE" = 1 ]; then suite unit s_unit_cov; else suite unit s_unit; fi ;;
+		deps) suite deps s_deps ;;
 		topology-[1-9]) suite "$1" s_topology "${1#topology-}" ;;
 		topology-py) suite topology-py s_topology_py ;;
 		hier) suite hier s_hier ;;
@@ -885,25 +949,28 @@ if suite build build; then
 			if [ "$TRIGGER" = coverage ]; then NIGHTLY_SUITES=""; RESULT=fail; NOTE="nothing run: the instrumented build failed"; fi
 		fi
 	fi
-	# [lanes] unit here (LANE_U), LANE_SUITES on LANE_HOST (LANE_B), the rest in turn
-	LANE_B=""; LANE_U=""; LANE_REST=""; LANE_LAST=""
+	# [lanes] unit, then deps, here (LANE_U, LANE_D), LANE_SUITES on LANE_HOST (LANE_B), the rest in turn
+	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""
 	for s in $NIGHTLY_SUITES; do
 		# [pgbench-m2m] both docker hosts: after the lanes, alone
 		if [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
 		elif in_lane "$s"; then LANE_B="${LANE_B:+$LANE_B }$s"
 		elif [ -n "$LANE_HOST" ] && [ "$s" = unit ]; then LANE_U=unit
+		elif [ -n "$LANE_HOST" ] && [ "$s" = deps ]; then LANE_D=deps
 		else LANE_REST="${LANE_REST:+$LANE_REST }$s"; fi
 	done
 	B_PID=""; U_PID=""
-	if [ -n "$LANE_B$LANE_U" ]; then
+	if [ -n "$LANE_B$LANE_U$LANE_D" ]; then
 		# rmc-node for both docker lanes, before either starts: the rest's rmc finds it built
 		case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*)
 			rmc_prepare > "$LOGS/rmc-build.log" 2>&1; RMC_READY=$?
 			[ "$RMC_READY" = 0 ] || say "   rmc-node not built on $RMC_SSH - $LOGS/rmc-build.log" ;;
 		esac
-		say "   lanes: ${LANE_U:+unit here; }${LANE_B:+$LANE_B on $LANE_HOST; }the rest in turn: ${LANE_REST:-nothing}"
+		HERE_LANE="$(echo $LANE_U $LANE_D)"
+		say "   lanes: ${HERE_LANE:+$HERE_LANE here; }${LANE_B:+$LANE_B on $LANE_HOST; }the rest in turn: ${LANE_REST:-nothing}"
 		[ -n "$LANE_B" ] && { host_lane & B_PID=$!; }
-		[ -n "$LANE_U" ] && { run_suite unit & U_PID=$!; }
+		# unit, then deps: both build and test with cargo here - one after the other, not at once
+		[ -n "$HERE_LANE" ] && { { h=0; for s in $HERE_LANE; do run_suite "$s" || h=1; done; exit $h; } & U_PID=$!; }
 	fi
 	for s in $LANE_REST; do run_suite "$s" || RESULT=fail; done
 	cov_suite none
@@ -937,8 +1004,12 @@ if [ "$COV_TRY" = 1 ]; then
 fi
 # tested, whatever the outcome: the same sources are not run again tomorrow - but for new
 # code that failed while measured: the next night tests it plain, so a failure only the
-# instrumented build has cannot cost the release (3 of the 4 last measurements failed)
-if [ "$COVERAGE" = 1 ] && [ "$RESULT" = fail ] && [ "$BUILD" = pass ] && [ "$TRIGGER" != coverage ]; then
+# instrumented build has cannot cost the release (3 of the 4 last measurements failed) - and a
+# build that failed: nothing was tested, and its fix may be a Cargo.toml the .rs fingerprint does
+# not see (2026-11-29: sge's postgres feature)
+if [ "$BUILD" = fail ]; then
+	say "   not marked as tested: the build failed, no suite ran - the next night runs it"
+elif [ "$COVERAGE" = 1 ] && [ "$RESULT" = fail ] && [ "$BUILD" = pass ] && [ "$TRIGGER" != coverage ]; then
 	say "   not marked as tested: it failed while measured, the next night runs it plain"
 else
 	echo "$TESTED_FP" > "$STATE/tested.fp"
@@ -1347,6 +1418,32 @@ if [ "${NIGHTLY_PUSH:-0}" = 1 ]; then
 	else
 		say "   results not pushed"
 	fi
+fi
+# ── 8. what a release would stop at: publish.sh yt's checks, nothing done ────────────────────
+PUBLISH_SH="${PUBLISH_SH:-$GIT_ROOT/publish.sh}"
+BLOCKED_MD="${BLOCKED_MD:-$GIT_ROOT/yt_blocked.md}"
+if [ -x "$PUBLISH_SH" ]; then
+	# no -y, ever: its checks only; no terminal, so no colours and no question
+	timeout 1800 "$PUBLISH_SH" yt < /dev/null > "$LOGS/publish-check.log" 2>&1
+	rc=$?
+	# every block of its conclusion - BLOCKED, BLOCKED BY PR, CHANGED (files not added; not
+	# CHANGED CLEAN) - and gh's own (not signed in, the signing key not on the account)
+	blocked="$(grep -E '^ +(BLOCKED|CHANGED +\[|BLOCK gh:)' "$LOGS/publish-check.log")"
+	{
+		echo "# publish.sh yt, checked after nightly $RUN_ID ($RESULT)"
+		echo
+		if [ -n "$blocked" ]; then
+			echo "$(grep -c . <<< "$blocked") project(s) BLOCKED - fix each, then run publish.sh yt again:"
+			echo; echo '```text'; echo "$blocked"; echo '```'
+		else
+			echo "Nothing blocked (publish.sh exit $rc)."
+		fi
+		echo; echo "## publish.sh yt's output"; echo; echo '```text'
+		cat "$LOGS/publish-check.log"; echo '```'
+	} > "$BLOCKED_MD.tmp" && mv "$BLOCKED_MD.tmp" "$BLOCKED_MD"   # whole or not at all: a watcher never reads half
+	say "   publish.sh yt: $([ -n "$blocked" ] && echo "$(grep -c . <<< "$blocked") blocked" || echo "nothing blocked") - $BLOCKED_MD"
+else
+	say "   publish.sh yt not checked: no $PUBLISH_SH"
 fi
 say "== nightly $RESULT: $(awk -F'\t' '$1!="build"&&$1!="coverage-build"&&$1!="coverage"&&$1!="release"&&$1!="security-gate"&&$1!="publish"{p+=$2;f+=$3} END{print p+0" passed, "f+0" failed"}' "$ROWS"), $(( ($(secs) - T0) / 60 )) min${PUBLISHED_DEB:+, published $PUBLISHED_DEB}${NOTE:+ - $NOTE}"
 say "   logs: $LOGS"
