@@ -1,1 +1,1 @@
-1.21.8 - the projects YT builds from crates.io unit-tested in the nightly when they change; a failed build or a rerun runs again
+1.21.9 - a schema roll's gate tested (38b_rollout.sh); a shard-only subterm (30b_shard_only.sh): no wait outside, amend, refusal

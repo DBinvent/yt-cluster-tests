@@ -47,7 +47,7 @@ esac
 # (each step's line says its seconds): move a script between parts when one runs long
 TOPOLOGY_PARTS=4
 PART_1="12_ext_update.sh 15_setup.sh 20_flat.sh 30_az.sh 40_tier.sh 50_shard.sh 60_write_az.sh 70_reshape.sh 80_recon.sh 85_alert.sh 88_quiescent.sh 95_partition.sh 96_jsonb_merge.sh 96b_merge_more.sh 31_commit.sh"
-PART_2="38_sge_worker.sh 39_s3_blob.sh"
+PART_2="38_sge_worker.sh 38b_rollout.sh 39_s3_blob.sh"
 PART_3="85b_module_rows.sh 86_schema_block.sh 87_node_block.sh 89_recover.sh 89b_recovery.sh 23_split.sh 93_etcd.sh 93b_etcd_upsert.sh 97_mpp.sh 98_skv_join.sh 29h_foreign_key_boundary.sh 29i_keyless_rows.sh 34b_doors.sh 34c_session_lock.sh 34d_colenc.sh 37_delta_retry.sh"
 PART_4="29_concurrent.sh 29b_flags_ab.sh 29c_parallel_apply.sh 29d_shard_lease.sh 29e_unique_boundary.sh 29f_table_collision.sh 29g_composite_unique.sh 29j_bson.sh 29k_composite_pk.sh 29l_cluster_lock.sh 99_peer_stream.sh 26_stage.sh 33_identity.sh 24_db_local.sh"
 export YX_PART="${YX_PART:-}"
@@ -141,6 +141,8 @@ else
 	# 98 installs a 58MB wheel on every node, so it is genuinely the slowest.
 	# [sge-worker] rolled by its worker, nodes dropping during it: takes ~12 minutes
 	in_group 38_sge_worker.sh && step 38_sge_worker.sh
+	# [rollout] a roll's gate: a trial, refused, forced - about 6 minutes
+	in_group 38b_rollout.sh && step 38b_rollout.sh
 	in_group 39_s3_blob.sh && step 39_s3_blob.sh # [s3]
 	# 32_schema_change.sh is held out (2026-10-12, the owner's call) until the TCP
 	# spare stops missing rows committed during a roll (its S7/S8 on n7); run it by

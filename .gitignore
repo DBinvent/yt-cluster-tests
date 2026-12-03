@@ -42,3 +42,6 @@ nightly/next-args
 /labac/host/Cargo.lock
 # the IDE's own files
 .idea/
+
+# every folder's .env (nightly/, topology/, rmc/, ...): settings and tokens of this host, never committed
+.env

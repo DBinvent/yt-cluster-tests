@@ -175,6 +175,16 @@ expand_suites() { # <list>: topology and jepsen as their parts
 	echo "$out"
 }
 LANE_SUITES="$(expand_suites "$LANE_SUITES")"
+# [gha] GHA_SUITES: the suites yt-cluster-lite's GitHub Actions runs (.github/workflows/suites.yml),
+# a job each, all at once, beside the lanes here: this run's deb put on the apt host as an
+# unreleased candidate (REPO_DIR/paks/nightly/, named by its bytes), the workflow started with its
+# URL and sha256 and waited for (GHA_WAIT_MIN); each job's log is its suite's log here, counted as
+# a suite's is. They need a yt-cluster package, Docker and the public repositories alone. Empty:
+# every suite here, as before; a coverage run keeps them here (its counts come from the nodes)
+GHA_SUITES="${GHA_SUITES-topology-1 topology-2 topology-3 topology-4 topology-py hier topo topo-faults topo-membership rmc}"
+GHA_REPO="${GHA_REPO:-DBinvent/yt-cluster-lite}"
+GHA_WAIT_MIN="${GHA_WAIT_MIN:-180}"
+in_gha() { case " $GHA_SUITES " in *" $1 "*) [ -n "$1" ] ;; *) false ;; esac; }
 if [ -n "$LANE_HOST" ] && { [ -z "$RMC_SSH" ] || [ "${YX_HOST:-local}" = local ]; }; then
 	echo "LANE_HOST set without RMC_SSH and YX_HOST, where its images are built - one lane" >&2
 	LANE_HOST=""
@@ -925,6 +935,64 @@ run_suite() { # <suite>: where it writes its counts, then the suite
 		*) printf '%s\t0\t1\t0\tfail\t-\n' "$1" >> "$ROWS"; say "   unknown suite $1"; return 1 ;;
 	esac
 }
+# [gha] the GitHub lane, in a shell of its own: GHA_SUITES started on GitHub with this run's deb,
+# waited for; a row each in suites.tsv - a suite whose job ran nothing (the workflow not started,
+# no job of its name, not done in GHA_WAIT_MIN) is a failure, said
+gha_lane() { # <suites...>
+	local suites="$*" t0 sha cand url tref since run st jobs s jid name concl a b log rc p f res
+	t0="$(secs)"
+	gha_fail() { # <why>: a failed row for each suite not written yet
+		local x
+		for x in $suites; do
+			grep -q "^$x"$'\t' "$ROWS" 2>/dev/null && continue
+			printf '%s\t0\t1\t%s\tfail\t%s\n' "$x" "$(( $(secs) - t0 ))" "gha.log" >> "$ROWS"
+			say "   $x: on GitHub - $1 (fail)"
+		done
+	}
+	sha="$(sha256sum "$SUITE_DEB" | cut -c1-64)"
+	cand="yt-cluster-candidate-${DEB_V}-${sha:0:8}.deb"
+	mkdir -p "$REPO_DIR/paks/nightly" \
+		&& cp "$SUITE_DEB" "$REPO_DIR/paks/nightly/$cand.part" && mv "$REPO_DIR/paks/nightly/$cand.part" "$REPO_DIR/paks/nightly/$cand" \
+		|| { gha_fail "the candidate deb not put on the apt host"; return 1; }
+	find "$REPO_DIR/paks/nightly" -maxdepth 1 -name 'yt-cluster-candidate-*.deb' ! -name "$cand" -delete 2>/dev/null
+	url="https://apt.dbinvent.com/paks/nightly/$cand"
+	# the tests at this run's commit when GitHub has it, else main
+	tref="$(git -C "$TESTS" rev-parse HEAD 2>/dev/null)"
+	[ -n "$(git -C "$TESTS" branch -r --contains "$tref" 2>/dev/null)" ] || tref=main
+	since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	gh workflow run suites.yml -R "$GHA_REPO" --ref main -f deb_url="$url" -f deb_sha256="$sha" \
+		-f tests_ref="$tref" -f suites="$suites" >> "$LOGS/gha.log" 2>&1 \
+		|| { gha_fail "suites.yml not started ($LOGS/gha.log)"; return 1; }
+	# its run: the newest started by hand since (the API's own filters answer from an old index)
+	run=""
+	for _ in $(seq 1 30); do
+		run="$(gh api "repos/$GHA_REPO/actions/runs?per_page=30" --jq "[.workflow_runs[] | select(.event == \"workflow_dispatch\" and .path == \".github/workflows/suites.yml\" and .created_at >= \"$since\")][0].id // empty" 2>/dev/null)"
+		[ -n "$run" ] && break; sleep 10
+	done
+	[ -n "$run" ] || { gha_fail "no run of suites.yml found"; return 1; }
+	say "   on GitHub: https://github.com/$GHA_REPO/actions/runs/$run - $suites (deb ${sha:0:12}, tests $tref)"
+	while :; do
+		st="$(gh api "repos/$GHA_REPO/actions/runs/$run" --jq .status 2>/dev/null)"
+		[ "$st" = completed ] && break
+		[ $(( $(secs) - t0 )) -ge $((GHA_WAIT_MIN * 60)) ] && { gha_fail "not done in $GHA_WAIT_MIN min (run $run)"; return 1; }
+		sleep 60
+	done
+	jobs="$(gh api "repos/$GHA_REPO/actions/runs/$run/jobs?per_page=50" --jq '.jobs[] | [.id, .name, (.conclusion // "none"), .started_at, .completed_at] | @tsv' 2>/dev/null)"
+	while IFS=$'\t' read -r jid name concl a b; do
+		in_gha "$name" || continue
+		log="$LOGS/$name.log"
+		# the job's log, its timestamps off: counted as a suite's here
+		gh api "repos/$GHA_REPO/actions/jobs/$jid/logs" 2>/dev/null | sed -E 's/^[0-9]{4}-[0-9-]+T[0-9:.]+Z ?//' > "$log"
+		rc=0; [ "$concl" = success ] || rc=1
+		read -r p f <<< "$(count "$log" "$rc")"
+		res=pass; [ "$f" -gt 0 ] && res=fail
+		a="$(date -d "$a" +%s 2>/dev/null || echo 0)"; b="$(date -d "$b" +%s 2>/dev/null || echo 0)"
+		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$p" "$f" "$((b - a))" "$res" "$name.log" >> "$ROWS"
+		say "   $name: $p passed, $f failed, $(( (b - a) / 60 )) min ($res, on GitHub)"
+	done <<< "$jobs"
+	gha_fail "no job of that name in run $run"
+	! awk -F'\t' -v l=" $suites " 'index(l, " " $1 " ") && $5 == "fail" {x=1} END {exit !x}' "$ROWS"
+}
 # [lanes] LANE_HOST's lane, in a shell of its own: its suites in turn there, the
 # images built where the rest's are - topology's on YX_HOST (YX_BUILD_HOST), rmc-node
 # on RMC_SSH (RMC_FROM). Its rows go to the same suites.tsv.
@@ -950,16 +1018,23 @@ if suite build build; then
 		fi
 	fi
 	# [lanes] unit, then deps, here (LANE_U, LANE_D), LANE_SUITES on LANE_HOST (LANE_B), the rest in turn
-	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""
+	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""; LANE_G=""
+	GHA_OK=1
+	if [ -n "$GHA_SUITES" ] && { [ "$COVERAGE" = 1 ] || [ -z "$REPO_DIR" ] || ! command -v gh >/dev/null; }; then
+		GHA_OK=0; say "   GHA_SUITES run here: $([ "$COVERAGE" = 1 ] && echo 'a coverage run' || echo 'no REPO_DIR or no gh')"
+	fi
 	for s in $NIGHTLY_SUITES; do
+		# [gha] on GitHub, beside the lanes here
+		if [ "$GHA_OK" = 1 ] && in_gha "$s"; then LANE_G="${LANE_G:+$LANE_G }$s"
 		# [pgbench-m2m] both docker hosts: after the lanes, alone
-		if [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
+		elif [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
 		elif in_lane "$s"; then LANE_B="${LANE_B:+$LANE_B }$s"
 		elif [ -n "$LANE_HOST" ] && [ "$s" = unit ]; then LANE_U=unit
 		elif [ -n "$LANE_HOST" ] && [ "$s" = deps ]; then LANE_D=deps
 		else LANE_REST="${LANE_REST:+$LANE_REST }$s"; fi
 	done
-	B_PID=""; U_PID=""
+	B_PID=""; U_PID=""; G_PID=""
+	[ -n "$LANE_G" ] && { gha_lane $LANE_G & G_PID=$!; }
 	if [ -n "$LANE_B$LANE_U$LANE_D" ]; then
 		# rmc-node for both docker lanes, before either starts: the rest's rmc finds it built
 		case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*)
@@ -975,10 +1050,10 @@ if suite build build; then
 	for s in $LANE_REST; do run_suite "$s" || RESULT=fail; done
 	cov_suite none
 	case " $LANE_REST " in *" topo"*|*" rmc "*) rmc_down ;; esac
-	for p in $B_PID $U_PID; do wait "$p" || RESULT=fail; done
+	for p in $B_PID $U_PID $G_PID; do wait "$p" || RESULT=fail; done
 	for s in $LANE_LAST; do run_suite "$s" || RESULT=fail; done
 	# the lanes' skips are in their rows, not in this shell
-	[ -n "$B_PID$U_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"
+	[ -n "$B_PID$U_PID$G_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"
 	if [ "$COVERAGE" = 1 ]; then
 		if [ "$RESULT" != pass ]; then
 			COV_NOTE="coverage not counted: a suite failed"
