@@ -14,6 +14,8 @@
 #
 # Another run in progress (the lock, nightly/state/nightly.lock), or no code
 # change and no coverage due: exit 75 at once, nothing run, nothing appended, nothing sent.
+# nightly/state/force (a line: why) runs it all the same - every suite, published when green -
+# and goes once that run's suites have run [force].
 #
 # 1. Changes: a fingerprint of the .rs files of every watched repository - their
 #    content, committed or not, tracked or not (ignored ones never) - against the
@@ -386,6 +388,12 @@ CHANGED="$(join -a1 <(sort <<< "$CUR") <(sort <<< "$LAST") 2>/dev/null | awk 'NF
 # [rerun] --rerun-failed runs its failed suites whatever the sources (owner, 2026-11-29): their fix
 # may be in the test repository or a test's image, which the .rs fingerprint does not watch
 [ -z "$CHANGED" ] && [ "$RERUN" = 1 ] && CHANGED="--rerun-failed"
+# [force] nightly/state/force: sources already tested - a failed run marks them
+# tested too - run again by the next run, cron's or by hand, as a changed one: every suite it is
+# asked for, every dep's unit tests, published when green. Its first line says why. Removed once
+# that run's suites have run (with tested.fp, below): a run stopped before then leaves it in place
+FORCE=0
+[ -z "$CHANGED" ] && [ -e "$STATE/force" ] && { FORCE=1; CHANGED="force"; }
 TRIGGER=changes
 # coverage: measured when it is due (Coverage, above); one that did not leave a whole
 # file is not tried again on its own for these same sources
@@ -460,6 +468,7 @@ NEED_BUMP=0
 if [ "$TRIGGER" != coverage ] && [ -n "$LAST_V" ] && dpkg --compare-versions "$DEB_V" le "$LAST_V"; then NEED_BUMP=1; fi
 
 say "== nightly $(now): $TRIGGER - changed: ${CHANGED:-none} (watching: $WATCH)"
+[ "$FORCE" = 1 ] && say "   [force] state/force: $(head -1 "$STATE/force" 2>/dev/null) - run as changed"
 say "   deb $PKG_V, build $DEB_V (published: ${PUB_V:-none}, build ${LAST_V:-none}), ytserv $YTS_V; suites: $NIGHTLY_SUITES${LANE_HOST:+ (lanes: unit here, ${LANE_SUITES} on $LANE_HOST)}${LXC_SSH:+, lxc on $LXC_SSH}; publish: $NIGHTLY_PUBLISH; coverage: $( [ "$COVERAGE" = 1 ] && echo "measured$(cov_why)" || echo no)"
 # [deb-version] cf_purge <url>...: Cloudflare's copies of these URLs dropped (purge
 # by URL) - with CF_ZONE_ID and CF_PURGE_TOKEN (an API token: Zone - Cache Purge -
@@ -718,11 +727,12 @@ s_unit() {
 }
 # [deps] the unit tests (--lib --bins: no integration test, they write beside the project) of
 # each of DEPS_REPOS whose .rs changed since the last tested run; a rerun tests every one of
-# them - its change is the reason it is run again. None changed: nothing to test, nothing failed
+# them - its change is the reason it is run again - and so does a forced run [force]. None
+# changed: nothing to test, nothing failed
 s_deps() {
 	local r rc=0 todo=""
 	for r in $DEPS_REPOS; do case " $CHANGED " in *" $r "*) todo="${todo:+$todo }$r" ;; esac; done
-	[ -z "$todo" ] && [ "$RERUN" = 1 ] && todo="$DEPS_REPOS"
+	[ -z "$todo" ] && { [ "$RERUN" = 1 ] || [ "$FORCE" = 1 ]; } && todo="$DEPS_REPOS"
 	if [ -z "$todo" ]; then echo "no change in $DEPS_REPOS since the last tested run: nothing to test"; return 0; fi
 	for r in $todo; do
 		[ -d "$GIT_ROOT/$r/.git" ] || { echo "  FAIL  deps: no checkout of $r at $GIT_ROOT/$r"; rc=1; continue; }
@@ -1188,6 +1198,10 @@ elif [ "$COVERAGE" = 1 ] && [ "$RESULT" = fail ] && [ "$BUILD" = pass ] && [ "$T
 	say "   not marked as tested: it failed while measured, the next night runs it plain"
 else
 	echo "$TESTED_FP" > "$STATE/tested.fp"
+fi
+# [force] taken: its suites have run (a failed build ran none - it stays for the next run)
+if [ "$FORCE" = 1 ] && [ "$BUILD" != fail ] && [ "$DRY" != 1 ]; then
+	rm -f "$STATE/force" && say "   [force] state/force removed: its run's suites have run"
 fi
 
 # ── 5. publish ──────────────────────────────────────────────────────────────────
