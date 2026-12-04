@@ -4,6 +4,7 @@
 #   nightly/nightly.sh                # what cron runs at 05:00 UTC
 #   nightly/nightly.sh --dry-run      # say what a run would do, run nothing
 #   nightly/nightly.sh --no-publish   # build and test only
+#   nightly/nightly.sh --no-gha       # every suite here, none on GitHub (GHA_SUITES empty)
 #   nightly/nightly.sh --suites "unit lxc"
 #   nightly/nightly.sh --suites short # the short set: every suite but topo* and jepsen
 #   nightly/nightly.sh --rerun-failed [<run id>] # only the failed suites of the newest run
@@ -34,6 +35,10 @@
 #    Exit 77 is a skip: a suite whose outside service is not there (llm: the
 #    model service) tested nothing - recorded as skipped, neither passed nor
 #    failed, and it does not hold back the publish.
+#    No suite takes an hour: one still going after SUITE_MAX_MIN (60) minutes is
+#    hung - stopped with all it started here, and failed ([suite-max]).
+#    unit: the workspace's tests, yt-cluster-lite's beside them, then only ytserv-all's
+#    own tests - the rppd and bridge ones the plain ytserv has not ([unit-rppd]).
 #    deps (owner, 2026-11-29; 2026-11-30): the owner's own projects YT builds from crates.io (found
 #    in yt-cluster's Cargo.lock: etcd, diff-doc-rs, diff-data, marg, schema_guard, sge, shim ...),
 #    with rppd, signon, ytproxy and ytcluster_ui (DEPS_REPOS) - are watched as YT's own code is, and
@@ -176,11 +181,12 @@ expand_suites() { # <list>: topology and jepsen as their parts
 }
 LANE_SUITES="$(expand_suites "$LANE_SUITES")"
 # [gha] GHA_SUITES: the suites yt-cluster-lite's GitHub Actions runs (.github/workflows/suites.yml),
-# a job each, all at once, beside the lanes here: this run's deb put on the apt host as an
-# unreleased candidate (REPO_DIR/paks/nightly/, named by its bytes), the workflow started with its
-# URL and sha256 and waited for (GHA_WAIT_MIN); each job's log is its suite's log here, counted as
-# a suite's is. They need a yt-cluster package, Docker and the public repositories alone. Empty:
-# every suite here, as before; a coverage run keeps them here (its counts come from the nodes)
+# a job each, all at once, beside the lanes here: this run's deb, an unreleased candidate, in the
+# image dbinvent/yt:nightly on Docker Hub ([nightly-tag], gha_start), the workflow started with the
+# image's digest and the deb's sha256 and waited for (GHA_WAIT_MIN); each job's log is its suite's log here, counted as
+# a suite's is. They need a yt-cluster package, Docker and the public repositories alone. Empty
+# (or --no-gha): every suite here, as before; a coverage run keeps them here (its counts come from
+# the nodes), and so does a GitHub lane that does not get going ([gha-here])
 GHA_SUITES="${GHA_SUITES-topology-1 topology-2 topology-3 topology-4 topology-py hier topo topo-faults topo-membership rmc}"
 GHA_REPO="${GHA_REPO:-DBinvent/yt-cluster-lite}"
 GHA_WAIT_MIN="${GHA_WAIT_MIN:-180}"
@@ -269,6 +275,7 @@ while [ $# -gt 0 ]; do
 		--rerun-failed) RERUN=1; shift
 			case "${1:-}" in [0-9]*-[0-9]*) RERUN_FROM="$1"; shift ;; esac ;;
 		--no-publish) NIGHTLY_PUBLISH=0; shift ;;
+		--no-gha) GHA_SUITES=""; shift ;;
 		--suites) NIGHTLY_SUITES="$(expand_suites "$2")"; [ "$2" = short ] && NIGHTLY_SUITES="$SHORT_SUITES"; shift 2 ;;
 		--coverage) COVERAGE=1; COV_ASKED=1; shift ;;
 		--no-coverage) COVERAGE=0; shift ;;
@@ -575,14 +582,44 @@ count() {
 	[ "$rc" -ne 0 ] && [ "$f" -eq 0 ] && f=1
 	echo "$p $f"
 }
-# suite <name> <command...>: run it, log it, record it
+# [suite-max] no test suite takes an hour: one still going after SUITE_MAX_MIN minutes is hung
+# (2026-12-03: migrate's `lxc init` waited 5.5 hours, and the run with it). run_suite gives each
+# suite that limit; the build steps (build, coverage-build) have none
+SUITE_MAX_MIN="${SUITE_MAX_MIN:-60}"
+# every process under <pid>, deepest first, <pid> last
+tree_of() { local c; for c in $(pgrep -P "$1"); do tree_of "$c"; done; echo "$1"; }
+# suite_watch <pid> <minutes>: <pid> - the suite's shell - still going after them: said in its
+# log, then all it started here stopped (TERM, KILL 10 s later), so the suite ends failed; a
+# remote command its ssh started is not reached from here
+suite_watch() {
+	sleep "$(( $2 * 60 ))"
+	kill -0 "$1" 2>/dev/null || return 0   # the run stopped by hand under it: nothing of it left to stop
+	# from here to the end: the suite's shell, ending, stops its watch - not this part of it
+	trap '' TERM
+	echo "  FAIL  still going after $2 min - stopped: no suite takes an hour, this one hung (the lines above say where)"
+	local p left mine="$BASHPID"
+	left="$(tree_of "$1")"
+	for p in $left; do [ "$p" = "$1" ] || [ "$p" = "$mine" ] || kill "$p" 2>/dev/null; done
+	sleep 10
+	for p in $left; do [ "$p" = "$1" ] || [ "$p" = "$mine" ] || kill -9 "$p" 2>/dev/null; done
+}
+# suite <name> <command...>: run it, log it, record it - a test suite (LIMIT_MIN, from
+# run_suite) stopped once it passes that many minutes [suite-max]
 SKIPPED=""
 suite() {
 	local name="$1"; shift
 	local log="$LOGS/$name.log" t rc p f
 	say "-- $name"
 	t="$(secs)"
-	( "$@" ) 9>&- > "$log" 2>&1; rc=$?   # 9>&-: a daemon a suite leaves behind (its ssh master) must not hold the lock
+	# 9>&-: a daemon a suite leaves behind (its ssh master) must not hold the lock. The suite in a
+	# shell of its own inside this one: its watch stops that shell's children, never this one
+	(
+		w="" me="$BASHPID"   # taken here: `cmd "$BASHPID" &` expands it in the forked job - its own pid
+		[ "${LIMIT_MIN:-0}" -gt 0 ] && { suite_watch "$me" "$LIMIT_MIN" & w=$!; }
+		( "$@" ); r=$?
+		[ -n "$w" ] && kill $(tree_of "$w") 2>/dev/null
+		exit "$r"
+	) 9>&- > "$log" 2>&1; rc=$?
 	if [ "$rc" -eq 77 ]; then
 		printf '%s\t0\t0\t%s\tskipped\t%s\n' "$name" "$(( $(secs) - t ))" "$name.log" >> "$ROWS"
 		SKIPPED="${SKIPPED:+$SKIPPED }$name"
@@ -638,8 +675,18 @@ build() {
 }
 
 # ── 4. the suites ───────────────────────────────────────────────────────────────
-# the workspace, then ytserv's tests again as ytserv-all: its rppd code builds only
-# with the feature - and yt-cluster-lite's
+# [unit-rppd] the names of ytserv-all's tests the plain ytserv has not, one a line: each
+# binary's own list (`-- --list`), built by the same commands the suite runs - nothing built
+# again. Nothing printed when either list is empty
+ytserv_all_own() {
+	local all plain
+	all="$(cargo test -p ytserv --features ytserv/rppd --bin ytserv-all -- --list --format terse 2>/dev/null | sed -n 's/: test$//p' | sort -u)"
+	plain="$(cargo test --workspace --bin ytserv -- --list --format terse 2>/dev/null | sed -n 's/: test$//p' | sort -u)"
+	[ -n "$all" ] && [ -n "$plain" ] || return 0
+	comm -23 <(printf '%s\n' "$all") <(printf '%s\n' "$plain")
+}
+# the workspace, then ytserv-all's own tests: its rppd code builds only with the
+# feature - and yt-cluster-lite's
 s_unit() {
 	cd "$YT_PGXT" || return 1
 	local rc=0 lite_pid lite_out="$LOGS/unit-lite.out"
@@ -648,7 +695,23 @@ s_unit() {
 	# build lock. Its output to a file of its own, put after this one's, so the counts read whole
 	(cd "$YT_LITE" && cargo test --workspace --no-fail-fast) > "$lite_out" 2>&1 & lite_pid=$!
 	cargo test --workspace --no-fail-fast || rc=1
-	cargo test -p ytserv --features ytserv/rppd --bin ytserv-all --no-fail-fast || rc=1
+	# [unit-rppd] ytserv-all: only the tests the plain ytserv has not - the rppd and bridge features'
+	# own. Every other one ran in the workspace above; under rppd the same ~1900 took 28 of the
+	# suite's 47 minutes (2026-12-03), 1 minute plain. Both builds list theirs each run, so a new
+	# rppd test is run with no edit here; a shared test's rppd branch is not run with the feature on
+	local own
+	if cargo test -p ytserv --features ytserv/rppd --bin ytserv-all --no-run; then
+		own="$(ytserv_all_own)"
+		if [ -n "$own" ]; then
+			echo "== ytserv-all: its own $(grep -c . <<< "$own") test(s), the rest ran in the workspace above"
+			# shellcheck disable=SC2086 # one name a word
+			cargo test -p ytserv --features ytserv/rppd --bin ytserv-all --no-fail-fast -- --exact $own || rc=1
+		else
+			echo "  FAIL  unit: ytserv-all - no test of its own listed (a list failed, or ytserv-all has none)"; rc=1
+		fi
+	else
+		echo "  FAIL  unit: ytserv-all's tests do not build"; rc=1
+	fi
 	wait "$lite_pid" || rc=1
 	cat "$lite_out"; rm -f "$lite_out"
 	return $rc
@@ -915,7 +978,8 @@ cov_report() {
 		bash "$HERE/coverage.sh" report "$COV" "$COV/coverage.yaml" && [ -s "$COV/coverage.yaml" ]
 }
 
-run_suite() { # <suite>: where it writes its counts, then the suite
+run_suite() { # <suite>: where it writes its counts, then the suite - SUITE_MAX_MIN at most [suite-max]
+	local LIMIT_MIN="$SUITE_MAX_MIN"
 	cov_suite "$1"
 	case "$1" in
 		unit) if [ "$COVERAGE" = 1 ]; then suite unit s_unit_cov; else suite unit s_unit; fi ;;
@@ -935,12 +999,59 @@ run_suite() { # <suite>: where it writes its counts, then the suite
 		*) printf '%s\t0\t1\t0\tfail\t-\n' "$1" >> "$ROWS"; say "   unknown suite $1"; return 1 ;;
 	esac
 }
-# [gha] the GitHub lane, in a shell of its own: GHA_SUITES started on GitHub with this run's deb,
-# waited for; a row each in suites.tsv - a suite whose job ran nothing (the workflow not started,
-# no job of its name, not done in GHA_WAIT_MIN) is a failure, said
-gha_lane() { # <suites...>
-	local suites="$*" t0 sha cand url tref since run st jobs s jid name concl a b log rc p f res
-	t0="$(secs)"
+# [gha] the GitHub lane. gha_start: this run's deb in the image dbinvent/yt:nightly, built from it
+# on the docker host and pushed to Docker Hub ([nightly-tag]: ytcluster_dist/docker/publish.sh
+# NIGHTLY=1, the deb kept in it - Docker Hub reaches GitHub's runners), suites.yml started with
+# the image by the digest pushed (a later push does not change what this run tests), and waited
+# for until GitHub has the deb - a job past its package step. gha_wait, in a shell of its
+# own beside the lanes: the run waited for, a row each in suites.tsv - a suite whose job ran nothing
+# (no job of its name, not done in GHA_WAIT_MIN) is a failure, said.
+# [gha-here] A GitHub lane that does not get going - the image not pushed, suites.yml not
+# started, no run of it found, the deb not taken by GitHub (its package step failed in two jobs,
+# or in the one) or not in GHA_PROBE_MIN - has its suites run here, in the lanes, as with GHA_SUITES empty: a GitHub that
+# cannot test them costs minutes, not a round of failures. --no-gha: every suite here
+GHA_PROBE_MIN="${GHA_PROBE_MIN:-10}"
+GHA_PKG_STEP="the yt-cluster package"   # suites.yml's step that fetches the deb
+gha_start() { # <suites...>: 0 when GitHub has the deb (GHA_RUN, GHA_T0 set), else 1, said why
+	local suites="$*" sha out rc digest image tref since st ok bad need=2
+	[ "$#" -gt 1 ] || need=1
+	GHA_T0="$(secs)"; GHA_RUN=""
+	sha="$(sha256sum "$SUITE_DEB" | cut -c1-64)"
+	out="$(NIGHTLY=1 DEB="$SUITE_DEB" REPO_DIR="$REPO_DIR" INFRA_APT="$INFRA_APT" "$DIST/docker/publish.sh" "$DEB_V" 2>&1)"; rc=$?
+	printf '%s\n' "$out" >> "$LOGS/gha.log"
+	digest="$(grep -oE 'pushed [^ ]+:nightly \(sha256:[0-9a-f]{64}\)' <<< "$out" | grep -oE 'sha256:[0-9a-f]{64}' | tail -1)"
+	[ "$rc" = 0 ] && [ -n "$digest" ] || { say "   GitHub lane not started: dbinvent/yt:nightly not pushed (exit $rc, $LOGS/gha.log)"; return 1; }
+	image="dbinvent/yt@$digest"
+	say "   dbinvent/yt:nightly pushed: $digest, in $(( $(secs) - GHA_T0 ))s"
+	# the deb went to GitHub by the apt host before: none left there
+	[ -d "$REPO_DIR/paks/nightly" ] && find "$REPO_DIR/paks/nightly" -maxdepth 1 -name 'yt-cluster-candidate-*.deb' -delete 2>/dev/null
+	# the tests at this run's commit when GitHub has it, else main
+	tref="$(git -C "$TESTS" rev-parse HEAD 2>/dev/null)"
+	[ -n "$(git -C "$TESTS" branch -r --contains "$tref" 2>/dev/null)" ] || tref=main
+	since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	gh workflow run suites.yml -R "$GHA_REPO" --ref main -f image="$image" -f deb_sha256="$sha" \
+		-f tests_ref="$tref" -f suites="$suites" >> "$LOGS/gha.log" 2>&1 \
+		|| { say "   GitHub lane not started: suites.yml not started ($LOGS/gha.log)"; return 1; }
+	# its run: the newest started by hand since (the API's own filters answer from an old index)
+	for _ in $(seq 1 30); do
+		GHA_RUN="$(gh api "repos/$GHA_REPO/actions/runs?per_page=30" --jq "[.workflow_runs[] | select(.event == \"workflow_dispatch\" and .path == \".github/workflows/suites.yml\" and .created_at >= \"$since\")][0].id // empty" 2>/dev/null)"
+		[ -n "$GHA_RUN" ] && break; sleep 10
+	done
+	[ -n "$GHA_RUN" ] || { say "   GitHub lane not started: no run of suites.yml found"; return 1; }
+	say "   on GitHub: https://github.com/$GHA_REPO/actions/runs/$GHA_RUN - $suites (deb ${sha:0:12}, tests $tref)"
+	# [gha-here] its jobs' package steps: one passed - GitHub has the deb; failed in `need` - it has not
+	while :; do
+		read -r ok bad <<< "$(gh api "repos/$GHA_REPO/actions/runs/$GHA_RUN/jobs?per_page=50" --jq "[.jobs[].steps[]? | select(.name == \"$GHA_PKG_STEP\") | .conclusion | select(. != null)] | \"\\(map(select(. == \"success\")) | length) \\(map(select(. != \"success\")) | length)\"" 2>/dev/null)"
+		[ "${ok:-0}" -gt 0 ] && return 0
+		[ "${bad:-0}" -ge "$need" ] && { say "   GitHub lane: the deb not fetched there - its step failed in $bad job(s): $image"; return 1; }
+		st="$(gh api "repos/$GHA_REPO/actions/runs/$GHA_RUN" --jq .status 2>/dev/null)"
+		[ "$st" = completed ] && { say "   GitHub lane: run $GHA_RUN ended with no job past its package step"; return 1; }
+		[ $(( $(secs) - GHA_T0 )) -ge $((GHA_PROBE_MIN * 60)) ] && { say "   GitHub lane: the deb not fetched there in $GHA_PROBE_MIN min (run $GHA_RUN)"; return 1; }
+		sleep 20
+	done
+}
+gha_wait() { # <suites...>: after gha_start
+	local suites="$*" t0="$GHA_T0" run="$GHA_RUN" st jobs jid name concl a b log rc p f res
 	gha_fail() { # <why>: a failed row for each suite not written yet
 		local x
 		for x in $suites; do
@@ -949,28 +1060,6 @@ gha_lane() { # <suites...>
 			say "   $x: on GitHub - $1 (fail)"
 		done
 	}
-	sha="$(sha256sum "$SUITE_DEB" | cut -c1-64)"
-	cand="yt-cluster-candidate-${DEB_V}-${sha:0:8}.deb"
-	mkdir -p "$REPO_DIR/paks/nightly" \
-		&& cp "$SUITE_DEB" "$REPO_DIR/paks/nightly/$cand.part" && mv "$REPO_DIR/paks/nightly/$cand.part" "$REPO_DIR/paks/nightly/$cand" \
-		|| { gha_fail "the candidate deb not put on the apt host"; return 1; }
-	find "$REPO_DIR/paks/nightly" -maxdepth 1 -name 'yt-cluster-candidate-*.deb' ! -name "$cand" -delete 2>/dev/null
-	url="https://apt.dbinvent.com/paks/nightly/$cand"
-	# the tests at this run's commit when GitHub has it, else main
-	tref="$(git -C "$TESTS" rev-parse HEAD 2>/dev/null)"
-	[ -n "$(git -C "$TESTS" branch -r --contains "$tref" 2>/dev/null)" ] || tref=main
-	since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-	gh workflow run suites.yml -R "$GHA_REPO" --ref main -f deb_url="$url" -f deb_sha256="$sha" \
-		-f tests_ref="$tref" -f suites="$suites" >> "$LOGS/gha.log" 2>&1 \
-		|| { gha_fail "suites.yml not started ($LOGS/gha.log)"; return 1; }
-	# its run: the newest started by hand since (the API's own filters answer from an old index)
-	run=""
-	for _ in $(seq 1 30); do
-		run="$(gh api "repos/$GHA_REPO/actions/runs?per_page=30" --jq "[.workflow_runs[] | select(.event == \"workflow_dispatch\" and .path == \".github/workflows/suites.yml\" and .created_at >= \"$since\")][0].id // empty" 2>/dev/null)"
-		[ -n "$run" ] && break; sleep 10
-	done
-	[ -n "$run" ] || { gha_fail "no run of suites.yml found"; return 1; }
-	say "   on GitHub: https://github.com/$GHA_REPO/actions/runs/$run - $suites (deb ${sha:0:12}, tests $tref)"
 	while :; do
 		st="$(gh api "repos/$GHA_REPO/actions/runs/$run" --jq .status 2>/dev/null)"
 		[ "$st" = completed ] && break
@@ -1005,6 +1094,22 @@ host_lane() {
 	case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*) rmc_down ;; esac
 	return $rc
 }
+# [lanes] each suite to its lane: LANE_G (GitHub, while GHA_OK), LANE_LAST, LANE_B, LANE_U,
+# LANE_D or LANE_REST, in the nightly's order
+assign_lanes() {
+	local s
+	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""; LANE_G=""
+	for s in $NIGHTLY_SUITES; do
+		# [gha] on GitHub, beside the lanes here
+		if [ "$GHA_OK" = 1 ] && in_gha "$s"; then LANE_G="${LANE_G:+$LANE_G }$s"
+		# [pgbench-m2m] both docker hosts: after the lanes, alone
+		elif [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
+		elif in_lane "$s"; then LANE_B="${LANE_B:+$LANE_B }$s"
+		elif [ -n "$LANE_HOST" ] && [ "$s" = unit ]; then LANE_U=unit
+		elif [ -n "$LANE_HOST" ] && [ "$s" = deps ]; then LANE_D=deps
+		else LANE_REST="${LANE_REST:+$LANE_REST }$s"; fi
+	done
+}
 
 RESULT=pass; BUILD=pass; PUBLISHED_DEB=""; PUBLISHED_RPM=""; PUBLISHED_TGZ=""; PUBLISHED_IMAGE=""; NOTE=""; COVERAGE_PCT=""; COV_NOTE=""
 COV_TRY="$COVERAGE"
@@ -1018,23 +1123,18 @@ if suite build build; then
 		fi
 	fi
 	# [lanes] unit, then deps, here (LANE_U, LANE_D), LANE_SUITES on LANE_HOST (LANE_B), the rest in turn
-	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""; LANE_G=""
 	GHA_OK=1
 	if [ -n "$GHA_SUITES" ] && { [ "$COVERAGE" = 1 ] || [ -z "$REPO_DIR" ] || ! command -v gh >/dev/null; }; then
 		GHA_OK=0; say "   GHA_SUITES run here: $([ "$COVERAGE" = 1 ] && echo 'a coverage run' || echo 'no REPO_DIR or no gh')"
 	fi
-	for s in $NIGHTLY_SUITES; do
-		# [gha] on GitHub, beside the lanes here
-		if [ "$GHA_OK" = 1 ] && in_gha "$s"; then LANE_G="${LANE_G:+$LANE_G }$s"
-		# [pgbench-m2m] both docker hosts: after the lanes, alone
-		elif [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
-		elif in_lane "$s"; then LANE_B="${LANE_B:+$LANE_B }$s"
-		elif [ -n "$LANE_HOST" ] && [ "$s" = unit ]; then LANE_U=unit
-		elif [ -n "$LANE_HOST" ] && [ "$s" = deps ]; then LANE_D=deps
-		else LANE_REST="${LANE_REST:+$LANE_REST }$s"; fi
-	done
+	assign_lanes
 	B_PID=""; U_PID=""; G_PID=""
-	[ -n "$LANE_G" ] && { gha_lane $LANE_G & G_PID=$!; }
+	# [gha-here] GitHub not going: its suites here, in the lanes
+	if [ -n "$LANE_G" ] && ! gha_start $LANE_G; then
+		say "   run here instead: $LANE_G"
+		GHA_OK=0; assign_lanes
+	fi
+	[ -n "$LANE_G" ] && { gha_wait $LANE_G & G_PID=$!; }
 	if [ -n "$LANE_B$LANE_U$LANE_D" ]; then
 		# rmc-node for both docker lanes, before either starts: the rest's rmc finds it built
 		case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*)

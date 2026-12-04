@@ -2817,3 +2817,36 @@
   published: null
   ab: "base cw 40.0/s ok, cwc 40.8/s ok, one-node 41.1/s ok | peer_stream cw 37.8/s ok, cwc 39.2/s ok | one_pc one-node 40.7/s ok, kill ok (row on every voter)"
   note: "not published: a suite failed"
+- run: "20261203-144710"
+  started: "2026-12-03T14:47:10Z"
+  finished: "2026-12-03T22:49:25Z"
+  minutes: 482
+  trigger: changes
+  changed: ["yt-cluster"]
+  sources: {"diff-data": "ade7a7c", "diff-doc-rs": "093ee16", "etcd": "9cffb8e", "infra_apt": "230e050", "marg": "3390e37", "rppd": "6f4e781", "schema_guard": "c1dfb2e", "sge": "167aa9c", "shim": "ad91912", "signon": "a6ddd8d", "yt-cluster": "b94dcb3+dirty", "yt-cluster-lite": "f88062f", "ytcluster_dist": "75c3b65", "ytcluster_ui": "3375bab", "ytproxy": "7c66bb3"}
+  version: {deb: "1.21.11", ytserv: "1.21.11", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 27}
+  suites:
+    - {name: "topology-2", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topology-1", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "rmc", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topo", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topology-4", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topo-membership", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topology-py", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "lxc", passed: 0, failed: 1, minutes: 1, result: fail}
+    - {name: "hier", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topo-faults", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "topology-3", passed: 0, failed: 1, minutes: 0, result: fail}
+    - {name: "unit", passed: 4591, failed: 0, minutes: 47, result: pass}
+    - {name: "deps", passed: 0, failed: 0, minutes: 0, result: pass}
+    - {name: "migrate", passed: 0, failed: 1, minutes: 334, result: fail}
+    - {name: "llm", passed: 101, failed: 0, minutes: 19, result: pass}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 39, result: pass}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 16, result: pass}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 47, result: pass}
+  totals: {passed: 4714, failed: 12}
+  result: fail
+  published: null
+  note: "not published: a suite failed"
