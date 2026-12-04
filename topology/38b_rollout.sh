@@ -111,7 +111,9 @@ e="$(cfg_put min_cluster_size "$MAJ")"
 sleep 6
 
 echo "-- R1 compatible, no diff file: a trial first, then in turn under writes"
-script "V1_1__note.sql" "alter table $T add column note text default 'new'; select pg_sleep(4);"
+# a roll long enough to write during: the sleep before the column, not holding its table's lock -
+# a write applied on a node migrating waits for that lock, past the commit's timeout (YT-E1829)
+script "V1_1__note.sql" "select pg_sleep(4); alter table $T add column note text default 'new';"
 roll "$O" "1.1"
 trial=""
 for ((i = 0; i < 120; i += 2)); do

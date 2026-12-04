@@ -15,7 +15,8 @@
 # Another run in progress (the lock, nightly/state/nightly.lock), or no code
 # change and no coverage due: exit 75 at once, nothing run, nothing appended, nothing sent.
 # nightly/state/force (a line: why) runs it all the same - every suite, published when green -
-# and goes once that run's suites have run [force].
+# and goes once that run's suites have run [force]. nightly/state/gha-off (a line: why) runs every
+# suite here, as --no-gha, until it is removed [gha-off].
 #
 # 1. Changes: a fingerprint of the .rs files of every watched repository - their
 #    content, committed or not, tracked or not (ignored ones never) - against the
@@ -285,6 +286,10 @@ while [ $# -gt 0 ]; do
 		*) echo "unknown argument: $1" >&2; exit 2 ;;
 	esac
 done
+# [gha-off] nightly/state/gha-off (a line: why): every suite here, as with --no-gha - a fix of what
+# failed on GitHub, not there yet, tested where it is. Kept until removed by hand
+GHA_OFF=""
+[ -e "$STATE/gha-off" ] && [ -n "$GHA_SUITES" ] && { GHA_OFF="$(head -1 "$STATE/gha-off" 2>/dev/null)"; GHA_SUITES=""; GHA_OFF="${GHA_OFF:-set}"; }
 
 # [rerun] 4a: the run to carry from - the newest with a suites.tsv, or the one named - and
 # the suites it failed, in the nightly's own order
@@ -469,6 +474,7 @@ if [ "$TRIGGER" != coverage ] && [ -n "$LAST_V" ] && dpkg --compare-versions "$D
 
 say "== nightly $(now): $TRIGGER - changed: ${CHANGED:-none} (watching: $WATCH)"
 [ "$FORCE" = 1 ] && say "   [force] state/force: $(head -1 "$STATE/force" 2>/dev/null) - run as changed"
+[ -n "$GHA_OFF" ] && say "   [gha-off] state/gha-off: $GHA_OFF - every suite here"
 say "   deb $PKG_V, build $DEB_V (published: ${PUB_V:-none}, build ${LAST_V:-none}), ytserv $YTS_V; suites: $NIGHTLY_SUITES${LANE_HOST:+ (lanes: unit here, ${LANE_SUITES} on $LANE_HOST)}${LXC_SSH:+, lxc on $LXC_SSH}; publish: $NIGHTLY_PUBLISH; coverage: $( [ "$COVERAGE" = 1 ] && echo "measured$(cov_why)" || echo no)"
 # [deb-version] cf_purge <url>...: Cloudflare's copies of these URLs dropped (purge
 # by URL) - with CF_ZONE_ID and CF_PURGE_TOKEN (an API token: Zone - Cache Purge -

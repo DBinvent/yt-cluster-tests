@@ -126,7 +126,15 @@ told_another() { # told_another <version> <node>: a node but this one has its ro
 	done
 	return 1
 }
-roll() { q "$1" "insert into $HIST (source, source_type, version, msg) values ('${3:-roll}', 'Y', '$2', 'yt:roll')" >/dev/null; }
+# [rollout] each roll judged by its own diff file (rollout-<version>.yaml, backward compatible),
+# not a trial: the fixture's min_cluster_size lets no follower pause for one (38b_rollout.sh tests
+# the trial and the verdicts). Written in the origin's folder - only where there is one: a node
+# without it is what W12 tests -, in each archive (mkzip), in the repository's first commit (W13)
+DIFF_OK="compatible: true"
+roll() {
+	rh "docker exec -i $1 sh -c 'test -d $DIR && cat > $DIR/rollout-$2.yaml && chmod a+r $DIR/rollout-$2.yaml'" <<< "$DIFF_OK" 2>/dev/null || true
+	q "$1" "insert into $HIST (source, source_type, version, msg) values ('${3:-roll}', 'Y', '$2', 'yt:roll')" >/dev/null
+}
 msg_of() { q "$1" "select msg from $HIST where target = '$(node_uuid "$1")' and version = '$2' order by id desc limit 1"; }
 when_of() { q "$1" "select extract(epoch from executed_on) from $HIST where target = '$(node_uuid "$1")' and version = '$2' order by id desc limit 1"; }
 op_msg() { q "$1" "select msg from $HIST where coalesce(target,'') = '' and version = '$2' and msg like 'yt:%' limit 1"; }
@@ -420,13 +428,16 @@ lost="$(printf '%s' "$lost_ids" | grep -c . || true)"
 check "W10d no acknowledged write lost" "0" "$lost"
 
 # the helpers for sources the nodes do not share
-mkzip() { # mkzip <file> <name>=<sql> ...
-	python3 -I - "$@" <<'PY'
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
-    for a in sys.argv[2:]:
+mkzip() { # mkzip <file> <name>=<sql> ...: with each script's version's diff file ([rollout] above)
+	python3 -I - "$DIFF_OK" "$@" <<'PY'
+import re, sys, zipfile
+with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
+    for a in sys.argv[3:]:
         n, s = a.split('=', 1)
         z.writestr(n, s)
+        m = re.match(r'V(\d+)_(\d+)__', n)
+        if m:
+            z.writestr(f"rollout-{m.group(1)}.{m.group(2)}.yaml", sys.argv[1] + "\n")
 PY
 }
 put_file() { # put_file <node> <local file> <path on the node>
@@ -534,6 +545,8 @@ R="$TMP/repo"
 git init -q -b main "$R"
 git -C "$R" config user.email t@example.invalid; git -C "$R" config user.name t
 printf 'not a script\n' > "$R/README"
+# [rollout] the diff file of each version git rolls here, in every commit from the first on
+for v in 41.0 95.1 96.0 99.0 100.0 102.0 103.0; do printf '%s\n' "$DIFF_OK" > "$R/rollout-$v.yaml"; done
 git -C "$R" add -A; git -C "$R" commit -qm base
 git -C "$R" checkout -q -b rel
 printf 'alter table %s add column g1 int;\n' "$T" > "$R/V40_0__g.sql"
