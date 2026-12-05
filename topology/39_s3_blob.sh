@@ -192,6 +192,17 @@ cfg_put_s3() {
 	cw "$L" "delete from $YX_CFG where module='B'; insert into $YX_CFG (name,module,value) values $values"
 	sleep 3
 }
+# secret_wait <secret> <label>: until every node's module B names that secret (60 s); the seconds it
+# took, or each node's rows
+secret_wait() {
+	local t0=$SECONDS n on=""
+	if reach "select string_agg(value, ',') from $YX_CFG where module='B' and name='secret'" "$1" 60; then
+		ok "$2 ($((SECONDS - t0)) s)"
+	else
+		for n in "${NODES[@]}"; do on="$on $n=$(q "$n" "select string_agg(value, ',') from $YX_CFG where module='B' and name='secret'")"; done
+		bad "$2:$on"
+	fi
+}
 e="$(cfg_put_s3 "endpoint=http://$S3:9000; bucket=$BUCKET; secret=s3_keys; tickets=on")"
 [ -z "$e" ] && ok "S1g the store set" || bad "S1g: $e"
 check "S1h the setting holds no key" "0" "$(q "$L" "select count(*) from $YX_CFG where value like '%$SK%'")"
@@ -266,10 +277,16 @@ check "S4c nothing saved" "0" "$(q "$O" "select count(*) from s3_m where id = 5"
 s3_up || bad "S4d the store did not come back"
 e="$(cfg_put_s3 "endpoint=http://$S3:9000; bucket=$BUCKET; secret=s3_bad; tickets=on")"
 sleep 3
+[ -z "$e" ] && ok "S4d1 the wrong keys set" || bad "S4d1 the wrong keys set: $e (leader now: $(leader_now), written on $L)"
+secret_wait s3_bad "S4d2 the wrong keys' setting on every node"
 e="$(cw "$O" "insert into s3_m values (6, 'badkeys', $BYTES)")"
 [ -n "$e" ] && ok "S4e wrong keys: the statement fails" || bad "S4e wrong keys: the write committed"
 e="$(cfg_put_s3 "endpoint=http://$S3:9000; bucket=$BUCKET; secret=s3_keys; tickets=on")"
 sleep 3
+# nightly 2026-12-04 (round 2 of 20261204-133615): the wrong keys stayed in use to S10's setting - this
+# one unchecked; its result, and the rows on every node, say which way it failed
+[ -z "$e" ] && ok "S4e1 the right keys set again" || bad "S4e1 the right keys set again: $e (leader now: $(leader_now), written on $L)"
+secret_wait s3_keys "S4e2 the right keys' setting on every node"
 e="$(cw "$O" "insert into s3_m values (7, 'good again', $BYTES)")"
 check "S4f the right keys again: it commits" "" "$e"
 

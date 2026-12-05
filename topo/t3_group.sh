@@ -86,9 +86,11 @@ job_wait 60 "$U" "$i" done "top's own job done"
 
 # ── J8: two jobs racing for the same two clusters ───────────────────────────
 say "-- $(now) J8: west and east ask for a group job on $(g 5) with each other, at once"
-( job_new "$W" group_noop "$(g 5)" "with=eastc;hold=15" > "$RUN/t3.r1" ) &
-( job_new "$E" group_noop "$(g 5)" "with=westc;hold=15" > "$RUN/t3.r2" ) &
-wait
+( job_new "$W" group_noop "$(g 5)" "with=eastc;hold=15" > "$RUN/t3.r1" ) & p1=$!
+( job_new "$E" group_noop "$(g 5)" "with=westc;hold=15" > "$RUN/t3.r2" ) & p2=$!
+# the two by their pids: a bare wait waits for topo_log's tee too (a process substitution,
+# bash 5.2), which ends only with this script - on GitHub it hung until the job's limit
+wait "$p1" "$p2"
 r1=$(cat "$RUN/t3.r1"); r2=$(cat "$RUN/t3.r2")
 wait_for 90 settled "$W" "$r1" && wait_for 90 settled "$E" "$r2" || bad "both racing jobs decided"
 s1=$(job_get "$W" "$r1" state); s2=$(job_get "$E" "$r2" state)

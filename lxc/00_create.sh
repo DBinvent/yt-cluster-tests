@@ -4,8 +4,13 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
 if lxc info "$YX_CONTAINER" >/dev/null 2>&1; then
 	echo "Container $YX_CONTAINER already exists - reusing (90_destroy.sh to reset)."
+	# one left stopped by a run cut off before its 90_destroy.sh (2026-12-04: the 60 min limit in
+	# `lxc init`) answers no exec until started
+	[ "$(lxc list "^${YX_CONTAINER}\$" -c s --format csv 2>/dev/null)" = RUNNING ] || lxc start "$YX_CONTAINER"
 else
-	lxc init "$YX_IMAGE" "$YX_CONTAINER"
+	# stdin none: `lxc init` reads an instance config from a stdin that is no terminal, until it ends -
+	# over ssh from a terminal it never does (2026-12-04: the 60 min limit)
+	lxc init "$YX_IMAGE" "$YX_CONTAINER" </dev/null
 	if [ "$YX_NIC" = "macvlan" ]; then
 		parent="$(ip route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)"
 		echo "Using macvlan on $parent (Docker-on-host workaround, see tests/README.md)"

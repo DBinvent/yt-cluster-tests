@@ -14,8 +14,11 @@ CFG_TABLE=public.yt_config
 # network, so any address on it is trusted. Nothing else can reach that network.
 cat > /etc/postgresql/18/main/conf.d/yt.conf <<EOF
 # [sync-off] (yt-cluster TODO 1) a test node's disk writes unsynced: these containers are killed and
-# paused, never their host, so the page cache keeps every write; YX_DISK_SYNC=on for a run that wants it
-$( [ "${YX_DISK_SYNC:-off}" = on ] || printf 'fsync = off\nsynchronous_commit = off\nfull_page_writes = off\n' )
+# paused, never their host, so the page cache keeps every write; YX_DISK_SYNC=on for a run that wants it.
+# A commit still waits for its WAL write: an asynchronous one is in PostgreSQL's memory only, lost when
+# the container is killed (rmc's restart of a leader, its bash entrypoint deaf to SIGTERM) - an
+# acknowledged row missing on that node (nightly 20261204, rmc on GitHub: I1/I2)
+$( [ "${YX_DISK_SYNC:-off}" = on ] || printf 'fsync = off\nfull_page_writes = off\n' )
 max_prepared_transactions = 100
 # [xa] as ytctl writes it: the extension's COMMIT PREPARED hook in every backend
 shared_preload_libraries = 'yt_cluster'

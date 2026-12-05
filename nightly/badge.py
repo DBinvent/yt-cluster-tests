@@ -16,6 +16,12 @@ own Worker from these two (owner, 2026-11-05: [nightly|<version>: <total> tests]
 The total is every suite's checks, the unit tests too, in thousands with one decimal (5,624
 is 5.6K). The coverage is ytserv's. Green says they all passed.
 
+The total is the whole nightly's, not this file's suites alone: before them the nightly runs
+the public dependencies' own tests (their CI's, run here first; an unchanged one keeps the
+count of its last pass) and waits for yt-cluster-lite's GitHub Actions. Their counts are in
+state/pretest.tsv - a line each, `<what>\t<tests>\t<when it passed>` - written on that side;
+the badge adds them. No file: the suites alone, as before.
+
 A promoted run may have run only some suites (nightly.sh --force --suites unit, to publish
 after a run that passed every suite but could not publish, 2026-10-20). So the total is by
 suite, for the deb: its checks in this run, else in the newest earlier run of the same deb
@@ -67,6 +73,7 @@ RESULTS = HERE / "results.yaml"
 BADGE = HERE / "badge.svg"
 COVERAGE = HERE / "coverage.yaml"
 COVERAGE_TABLE = HERE / "coverage.md"
+PRETEST = HERE / "state" / "pretest.tsv"
 SHIELDS = "https://img.shields.io/static/v1"
 TAIL = 30
 TRIES = 3
@@ -152,6 +159,21 @@ def thousands(n: int) -> str:
     return f"{n / 1000:.1f}K" if n >= 1000 else f"{n:,}"
 
 
+def pretest(path: Path = PRETEST) -> dict[str, int]:
+    """The nightly's tests before the suites (the module's docstring): what -> its count. No file,
+    or a line not of that form: nothing from it."""
+    out: dict[str, int] = {}
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        f = line.split("\t")
+        if len(f) >= 2 and not line.startswith("#") and f[1].strip().isdigit():
+            out[f[0].strip()] = int(f[1])
+    return out
+
+
 def badge(run: dict) -> dict:
     version = (run.get("version") or {}).get("ytserv", "?")
     totals = run.get("totals") or {}
@@ -159,7 +181,7 @@ def badge(run: dict) -> dict:
     suites = run.get("suites") or []
     if run.get("result") == "pass":
         counts = deb_suites(RESULTS, run) if suites else {}
-        total = sum(counts.values()) if suites else passed + failed
+        total = (sum(counts.values()) if suites else passed + failed) + sum(pretest().values())
         skipped = sum(1 for s in suites if s.get("result") == "skipped" and s.get("name") not in counts)
         color = "brightgreen"
         message = f"{thousands(total)} tests" + (f" · {skipped} suite{'s' if skipped > 1 else ''} skipped" if skipped else "")

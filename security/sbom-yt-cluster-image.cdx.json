@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:039509f7-0a15-429a-9f5f-05e0ad9e789c",
+  "serialNumber": "urn:uuid:987e8ebd-df27-4d01-b7a5-a1eb6a8fe408",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-30T13:54:17+00:00",
+    "timestamp": "2026-12-05T02:44:15+00:00",
     "tools": {
       "components": [
         {
@@ -20,10 +20,10 @@
       ]
     },
     "component": {
-      "bom-ref": "pkg:oci/yt@sha256%3Acf99fd8c78414b1083f7cec8ae6f6268d109d2b7575ea86638b5ef0b754d63d7?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "bom-ref": "pkg:oci/yt@sha256%3Ac56315d56290e2a080bc38e5e5fa559126eaa57d401cdb7923eb969eca9e4ce8?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "type": "container",
       "name": "dbinvent/yt:latest",
-      "purl": "pkg:oci/yt@sha256%3Acf99fd8c78414b1083f7cec8ae6f6268d109d2b7575ea86638b5ef0b754d63d7?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "purl": "pkg:oci/yt@sha256%3Ac56315d56290e2a080bc38e5e5fa559126eaa57d401cdb7923eb969eca9e4ce8?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "properties": [
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -31,7 +31,19 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:08a30a2e88842d47d1758247f94181059742f943b215a3ea7852ec402bb4bdc8"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:0b3c6ec3d0feef111f0f830162f70ab67df8fababd14572741a1446f1823744f"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:10dd37ab0ec79ea3d9648d001467a9101d2f64c26019a5d759d815b46ddd77ee"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:195a22c23490e8d8a180dcaf54c061cb8c02d01f6dfc07ff5969c45414d41c2a"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -47,7 +59,11 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:5075246209c892aa0dc91880ef5f6e03bd2bfcb1367923d9f25c05829984049f"
+          "value": "sha256:39790a5e27f641e9b653ebe8104966a8beea09232527c7938c9955d2eecc768b"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:3f53da1b21390fcc1afcb84324a11318ca4fa6efcaf8f2181aeee3ff351f4660"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -71,27 +87,7 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:83be38ac6e79554117b14f504fa78563148f07488261193573521177b14af79e"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:8a294fde290442e6bdfc6ba843fc09548eb6bc8c91d9663e395a988f16db7a7f"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:a3829d6af29bf0635616cef4b5619451a378d398e6b2503195ca76d67cf8596c"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:a87a3356aeaf98851868013d066915de3c86183a683d7e2f253d283d2cf2e17a"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:ad38c8bce51546b716813ef4f8b72515653ef6501a14a70c28eedfaae4697b58"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -99,11 +95,15 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:eba3bfa6a49584329e4494c6dee20979b67f9fb081707cfd0913122dea0c7b37"
         },
         {
           "name": "aquasecurity:trivy:ImageID",
-          "value": "sha256:0f30c89f3e6dc76106f26557bddbaf768aea055f096cbd9996626e0d5bcd7adc"
+          "value": "sha256:d9fdc6ddb7acde401d81114e10e8d132229b75dd7fe3ff5ea280ec950bfbfd08"
         },
         {
           "name": "aquasecurity:trivy:Labels:org.opencontainers.image.description",
@@ -131,7 +131,7 @@
         },
         {
           "name": "aquasecurity:trivy:Labels:org.opencontainers.image.version",
-          "value": "1.21.9"
+          "value": "1.21.11"
         },
         {
           "name": "aquasecurity:trivy:Reference",
@@ -139,7 +139,7 @@
         },
         {
           "name": "aquasecurity:trivy:RepoDigest",
-          "value": "dbinvent/yt@sha256:cf99fd8c78414b1083f7cec8ae6f6268d109d2b7575ea86638b5ef0b754d63d7"
+          "value": "dbinvent/yt@sha256:c56315d56290e2a080bc38e5e5fa559126eaa57d401cdb7923eb969eca9e4ce8"
         },
         {
           "name": "aquasecurity:trivy:RepoTag",
@@ -151,14 +151,29 @@
         },
         {
           "name": "aquasecurity:trivy:Size",
-          "value": "772702208"
+          "value": "785040384"
         }
       ]
     }
   },
   "components": [
     {
-      "bom-ref": "4de04c0d-50c0-4215-9424-5237e3045158",
+      "bom-ref": "215d272e-d016-417a-ac9d-084e91be69fb",
+      "type": "application",
+      "name": "usr/local/bin/gosu",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "lang-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "gobinary"
+        }
+      ]
+    },
+    {
+      "bom-ref": "6780670c-0700-4cc9-9208-b1b2b0906b16",
       "type": "operating-system",
       "name": "debian",
       "version": "13.8",
@@ -170,21 +185,6 @@
         {
           "name": "aquasecurity:trivy:Type",
           "value": "debian"
-        }
-      ]
-    },
-    {
-      "bom-ref": "cb60e114-0d92-4c7c-865e-1ecaf5770873",
-      "type": "application",
-      "name": "usr/local/bin/gosu",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:Class",
-          "value": "lang-pkgs"
-        },
-        {
-          "name": "aquasecurity:trivy:Type",
-          "value": "gobinary"
         }
       ]
     },
@@ -526,11 +526,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -566,11 +566,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -623,11 +623,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -807,11 +807,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2201,11 +2201,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2375,11 +2375,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3486,11 +3486,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3526,11 +3526,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3623,11 +3623,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4428,11 +4428,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4743,11 +4743,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5945,11 +5945,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6037,11 +6037,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6962,11 +6962,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7207,11 +7207,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7264,11 +7264,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7393,11 +7393,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7984,11 +7984,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8220,11 +8220,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8249,13 +8249,13 @@
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/libssl-dev@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "bom-ref": "pkg:deb/debian/libssl-dev@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "type": "library",
       "supplier": {
         "name": "Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>"
       },
       "name": "libssl-dev",
-      "version": "3.5.9-1~deb13u1",
+      "version": "3.5.10-1~deb13u1",
       "licenses": [
         {
           "license": {
@@ -8278,19 +8278,19 @@
           }
         }
       ],
-      "purl": "pkg:deb/debian/libssl-dev@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "purl": "pkg:deb/debian/libssl-dev@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "libssl-dev@3.5.9-1~deb13u1"
+          "value": "libssl-dev@3.5.10-1~deb13u1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8306,18 +8306,18 @@
         },
         {
           "name": "aquasecurity:trivy:SrcVersion",
-          "value": "3.5.9"
+          "value": "3.5.10"
         }
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "bom-ref": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "type": "library",
       "supplier": {
         "name": "Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>"
       },
       "name": "libssl3t64",
-      "version": "3.5.9-1~deb13u1",
+      "version": "3.5.10-1~deb13u1",
       "licenses": [
         {
           "license": {
@@ -8340,19 +8340,19 @@
           }
         }
       ],
-      "purl": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "purl": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "libssl3t64@3.5.9-1~deb13u1"
+          "value": "libssl3t64@3.5.10-1~deb13u1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8368,7 +8368,7 @@
         },
         {
           "name": "aquasecurity:trivy:SrcVersion",
-          "value": "3.5.9"
+          "value": "3.5.10"
         }
       ]
     },
@@ -9462,11 +9462,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9726,11 +9726,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10227,13 +10227,13 @@
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "bom-ref": "pkg:deb/debian/openssl-provider-legacy@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "type": "library",
       "supplier": {
         "name": "Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>"
       },
       "name": "openssl-provider-legacy",
-      "version": "3.5.9-1~deb13u1",
+      "version": "3.5.10-1~deb13u1",
       "licenses": [
         {
           "license": {
@@ -10256,19 +10256,19 @@
           }
         }
       ],
-      "purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "purl": "pkg:deb/debian/openssl-provider-legacy@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "openssl-provider-legacy@3.5.9-1~deb13u1"
+          "value": "openssl-provider-legacy@3.5.10-1~deb13u1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10284,18 +10284,18 @@
         },
         {
           "name": "aquasecurity:trivy:SrcVersion",
-          "value": "3.5.9"
+          "value": "3.5.10"
         }
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "bom-ref": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "type": "library",
       "supplier": {
         "name": "Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>"
       },
       "name": "openssl",
-      "version": "3.5.9-1~deb13u1",
+      "version": "3.5.10-1~deb13u1",
       "licenses": [
         {
           "license": {
@@ -10318,19 +10318,19 @@
           }
         }
       ],
-      "purl": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "purl": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:eba3bfa6a49584329e4494c6dee20979b67f9fb081707cfd0913122dea0c7b37"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:edf2405c6afe5543fa7a3218a3ae0a4fb83c780aba159f625c181bcbed85900c"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "openssl@3.5.9-1~deb13u1"
+          "value": "openssl@3.5.10-1~deb13u1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10346,7 +10346,7 @@
         },
         {
           "name": "aquasecurity:trivy:SrcVersion",
-          "value": "3.5.9"
+          "value": "3.5.10"
         }
       ]
     },
@@ -10384,11 +10384,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11165,11 +11165,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11374,11 +11374,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11522,11 +11522,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12199,11 +12199,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12568,11 +12568,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12677,11 +12677,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:a25c569c0debf366c25f7699ecca737a9d5d425bced3d8eb0dda18a3c9baa91d"
+          "value": "sha256:cbb4a8d5e986b14fb858fea81c141f9b0aecc875463de093589dde3fc679e117"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:d169f5f080e2672c4ea43bc1c455fdcfb612063a500d99809ab4e14294714653"
+          "value": "sha256:567abf513ebb8ad6691be5673287b2c4b88527da58f87201af3f01901d4590d2"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12738,11 +12738,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:83be38ac6e79554117b14f504fa78563148f07488261193573521177b14af79e"
+          "value": "sha256:0b3c6ec3d0feef111f0f830162f70ab67df8fababd14572741a1446f1823744f"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1ee73da289c051a1f2aa180080c812bd274ebf6ab795ddfc477e7ad32035db8b"
+          "value": "sha256:2f9d0b8430cd63efb554098ae38747f417f39f45eb824a4d0fbdffaa5c97da18"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12763,11 +12763,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:83be38ac6e79554117b14f504fa78563148f07488261193573521177b14af79e"
+          "value": "sha256:0b3c6ec3d0feef111f0f830162f70ab67df8fababd14572741a1446f1823744f"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1ee73da289c051a1f2aa180080c812bd274ebf6ab795ddfc477e7ad32035db8b"
+          "value": "sha256:2f9d0b8430cd63efb554098ae38747f417f39f45eb824a4d0fbdffaa5c97da18"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12788,11 +12788,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:83be38ac6e79554117b14f504fa78563148f07488261193573521177b14af79e"
+          "value": "sha256:0b3c6ec3d0feef111f0f830162f70ab67df8fababd14572741a1446f1823744f"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1ee73da289c051a1f2aa180080c812bd274ebf6ab795ddfc477e7ad32035db8b"
+          "value": "sha256:2f9d0b8430cd63efb554098ae38747f417f39f45eb824a4d0fbdffaa5c97da18"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12807,7 +12807,13 @@
   ],
   "dependencies": [
     {
-      "ref": "4de04c0d-50c0-4215-9424-5237e3045158",
+      "ref": "215d272e-d016-417a-ac9d-084e91be69fb",
+      "dependsOn": [
+        "pkg:golang/github.com/tianon/gosu"
+      ]
+    },
+    {
+      "ref": "6780670c-0700-4cc9-9208-b1b2b0906b16",
       "dependsOn": [
         "pkg:deb/debian/apt@3.0.4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64&distro=debian-13.8",
@@ -12843,12 +12849,6 @@
       ]
     },
     {
-      "ref": "cb60e114-0d92-4c7c-865e-1ecaf5770873",
-      "dependsOn": [
-        "pkg:golang/github.com/tianon/gosu"
-      ]
-    },
-    {
       "ref": "pkg:deb/debian/adduser@3.152?arch=all&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/passwd@4.17.4-2%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
@@ -12864,7 +12864,7 @@
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libseccomp2@2.6.0-2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/sqv@1.3.0-3%2Bb2?arch=amd64&distro=debian-13.8"
@@ -12927,7 +12927,7 @@
       "ref": "pkg:deb/debian/ca-certificates@20250419%2Bdeb13u1?arch=all&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13013,7 +13013,7 @@
         "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/liblzma5@5.8.1-1%2Bdeb13u2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
@@ -13143,7 +13143,7 @@
         "pkg:deb/debian/libpsl5t64@0.21.2-1.1%2Bb1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/librtmp1@2.4%2B20151223.gitfa8646d.1-2%2Bb5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libssh2-1t64@1.11.1-1%2Bdeb13u2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
       ]
@@ -13300,7 +13300,7 @@
         "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libkeyutils1@1.6.3-6?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13321,7 +13321,7 @@
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsasl2-2@2.1.28%2Bdfsg1-9?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13462,7 +13462,7 @@
       "ref": "pkg:deb/debian/libpq-dev@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl-dev@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl-dev@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13471,7 +13471,7 @@
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libldap2@2.6.10%2Bdfsg-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13519,7 +13519,7 @@
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsasl2-modules-db@2.1.28%2Bdfsg1-9?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13585,22 +13585,22 @@
       "ref": "pkg:deb/debian/libssh2-1t64@1.11.1-1%2Bdeb13u2?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
       ]
     },
     {
-      "ref": "pkg:deb/debian/libssl-dev@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "ref": "pkg:deb/debian/libssl-dev@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
-      "ref": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "ref": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/openssl-provider-legacy@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
       ]
     },
@@ -13625,7 +13625,7 @@
         "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libseccomp2@2.6.0-2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13767,17 +13767,17 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "ref": "pkg:deb/debian/openssl-provider-legacy@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
-      "ref": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "ref": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13838,7 +13838,7 @@
         "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/liburing2@2.9-1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
@@ -13866,7 +13866,7 @@
         "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/liburing2@2.9-1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
@@ -13888,7 +13888,7 @@
         "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libreadline8t64@8.2-6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/postgresql-client-common@297.pgdg13%2B1?arch=all&distro=debian-13.8",
         "pkg:deb/debian/sensible-utils@0.0.25?arch=all&distro=debian-13.8",
@@ -13902,7 +13902,7 @@
         "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libreadline8t64@8.2-6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/postgresql-client-common@297.pgdg13%2B1?arch=all&distro=debian-13.8",
         "pkg:deb/debian/sensible-utils@0.0.25?arch=all&distro=debian-13.8",
@@ -13972,7 +13972,7 @@
       "dependsOn": [
         "pkg:deb/debian/adduser@3.152?arch=all&distro=debian-13.8",
         "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13985,7 +13985,7 @@
         "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libseccomp2@2.6.0-2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
       ]
@@ -14080,10 +14080,10 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:oci/yt@sha256%3Acf99fd8c78414b1083f7cec8ae6f6268d109d2b7575ea86638b5ef0b754d63d7?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "ref": "pkg:oci/yt@sha256%3Ac56315d56290e2a080bc38e5e5fa559126eaa57d401cdb7923eb969eca9e4ce8?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "dependsOn": [
-        "4de04c0d-50c0-4215-9424-5237e3045158",
-        "cb60e114-0d92-4c7c-865e-1ecaf5770873"
+        "215d272e-d016-417a-ac9d-084e91be69fb",
+        "6780670c-0700-4cc9-9208-b1b2b0906b16"
       ]
     }
   ],

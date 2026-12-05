@@ -689,6 +689,9 @@ check "W18e the row does not say applied" "f" "$(q "$O" "select ok from $HIST wh
 roll "$O" 90.0
 left="$(wait_msg 90.0 yt:done 180 "${NODES[@]}")" && ok "W18f the version it planned still rolls" || bad "W18f not done on:$left"
 same_schema W18f
+# the roll ends with its driver on the origin, just after the last row says done: a plan asked
+# before is refused as during the roll (YT-E1138)
+for ((i = 0; i < 30; i++)); do [ "$(info "$O" E sge)" = idle ] && break; sleep 1; done
 id="$(check_row "$O" 90.0 yt:plan)"
 m="$(check_wait "$O" "$id" 180)"
 check "W18g after the roll: the same" "yt:same" "$m"

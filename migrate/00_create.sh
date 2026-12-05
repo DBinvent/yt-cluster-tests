@@ -11,7 +11,9 @@ for c in "$base" $(nodes); do lxc delete --force "$c" >/dev/null 2>&1; done
 rm -rf "${RUN:?}"/*
 
 say "-- $(now) $base: $MIG_IMAGE with PostgreSQL $MIG_PG (apt.postgresql.org)"
-lxc init "$MIG_IMAGE" "$base" >/dev/null || { bad "lxc init $MIG_IMAGE"; finish; }
+# stdin none: `lxc init` reads an instance config from a stdin that is no terminal, until it ends - over
+# ssh from a terminal it never does (2026-12-03 5.5 hours, 2026-12-04 the 60 min limit)
+lxc init "$MIG_IMAGE" "$base" >/dev/null </dev/null || { bad "lxc init $MIG_IMAGE"; finish; }
 if [ "$MIG_NIC" = macvlan ]; then
 	parent="$(ip route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)"
 	lxc config device add "$base" eth0 nic nictype=macvlan parent="$parent" name=eth0 >/dev/null
