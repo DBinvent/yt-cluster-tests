@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-tests/actions/workflows/trivy.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-tests nightly/nightly.sh, `security_report`), run 20261204-205254, 2026-12-05 02:45 UTC:
+The nightly's scan (yt-cluster-tests nightly/nightly.sh, `security_report`), run 20261205-042014, 2026-12-05 08:08 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.

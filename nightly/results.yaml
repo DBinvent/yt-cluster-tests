@@ -3088,3 +3088,35 @@
   result: pass
   published: {deb: "1.21", rpm: "1.21.11", tgz: "1.21.11", image: "dbinvent/yt:1.21.11"}
   note: "rerun of 20261204-175924's failed suites (topology-2 lxc), the others carried from it"
+- run: "20261205-042014"
+  started: "2026-12-05T04:20:14Z"
+  finished: "2026-12-05T08:06:30Z"
+  minutes: 226
+  trigger: coverage
+  changed: []
+  sources: {"diff-data": "ade7a7c", "diff-doc-rs": "093ee16", "etcd": "9cffb8e", "infra_apt": "230e050", "marg": "3390e37", "rppd": "6f4e781", "schema_guard": "c1dfb2e", "sge": "167aa9c", "shim": "ad91912", "signon": "a6ddd8d", "yt-cluster": "bf4978a", "yt-cluster-lite": "90679c2", "ytcluster_dist": "567d09a", "ytcluster_ui": "3375bab", "ytproxy": "7c66bb3"}
+  version: {deb: "1.21.11", ytserv: "1.21.11", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 47}
+    - {name: coverage-build, result: pass, minutes: 19}
+    - {name: coverage, result: pass, minutes: 1}
+  suites:
+    - {name: "topology-1", passed: 308, failed: 0, minutes: 30, result: pass}
+    - {name: "unit", passed: 4496, failed: 0, minutes: 41, result: pass}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 43, result: pass}
+    - {name: "hier", passed: 111, failed: 0, minutes: 9, result: pass}
+    - {name: "lxc", passed: 99, failed: 0, minutes: 2, result: pass}
+    - {name: "llm", passed: 101, failed: 0, minutes: 9, result: pass}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 48, result: pass}
+    - {name: "topo", passed: 474, failed: 0, minutes: 34, result: pass}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 15, result: pass}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 37, result: pass}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass}
+    - {name: "rmc", passed: 1004, failed: 0, minutes: 34, result: pass}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 45, result: pass}
+  totals: {passed: 8549, failed: 0}
+  result: pass
+  coverage: 89.6
+  published: null
+  ab: "base cw 41.2/s ok, cwc 40.3/s ok, one-node 40.2/s ok | peer_stream cw 39.2/s ok, cwc 39.4/s ok | one_pc one-node 42.0/s ok, kill ok (row on every voter)"
+  note: "tested green; a run for coverage alone publishes nothing; coverage 89.6% of yt-cluster's lines, ytserv 93.6% (on the badge) (nightly/coverage.yaml)"

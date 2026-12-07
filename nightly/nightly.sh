@@ -334,6 +334,25 @@ if [ "$DRY" != 1 ] && ! flock -n 9; then
 	exit 75
 fi
 [ "$DRY" = 1 ] || echo "nightly.sh pid $$ since $(date -u +%FT%TZ) ${ARGS:-(cron)}" > "$LOCK.who"
+# [build-lock] /tmp/nightly.lock while this run goes, for the LAN at http://<this host>/build
+# (nginx serves the file): a job on a docker host - a CI runner's - waits while it is there and
+# the run is busy. Its lines: who, since when, and the docker hosts this run uses (for
+# nightly/build-lock.sh, cron every 10 minutes, which takes it away once nothing of the
+# nightly runs, after a run that could not). Gone at this run's end
+BUILD_LOCK=/tmp/nightly.lock
+build_lock_hosts() {
+	local h out=" "
+	for h in "${NIGHTLY_DOCKER_HOST#ssh://}" "${YX_HOST:-}" "${LANE_HOST:-}" "${RMC_SSH:-}" "${LXC_SSH:-}"; do
+		case "$h" in "" | local | unix:* | tcp:* | */*) continue ;; esac
+		case "$out" in *" $h "*) ;; *) out+="$h " ;; esac
+	done
+	echo "${out# }"
+}
+if [ "$DRY" != 1 ]; then
+	( umask 022; printf 'nightly.sh pid %s since %s %s\nhosts: %s\n' "$$" "$(date -u +%FT%TZ)" "${ARGS:-(cron)}" \
+		"$(build_lock_hosts)" > "$BUILD_LOCK" )
+	trap 'mv -f "$BUILD_LOCK" "$BUILD_LOCK.done" 2>/dev/null' EXIT
+fi
 
 now()  { date -u +%FT%TZ; }
 secs() { date +%s; }
@@ -669,8 +688,8 @@ build() {
 	cargo build --release -p ytserv -p ytctl || { echo "  FAIL  build: cargo build ytserv ytctl"; return 1; }
 	# ytserv-all, the build with rppd (Python functions): the one the test clusters run
 	cargo build --release -p ytserv --features ytserv/rppd --bin ytserv-all || { echo "  FAIL  build: cargo build ytserv-all"; return 1; }
-	# ytproxy and yui, which the deb carries beside ytserv (their own projects)
-	bash build_proxy_ui.sh || { echo "  FAIL  build: ytproxy and yui (build_proxy_ui.sh)"; return 1; }
+	# ytproxy, yt-lite and diff_data, which the deb carries beside ytserv (yui, the web UI: a package of its own)
+	bash build_proxy_ui.sh || { echo "  FAIL  build: ytproxy, yt-lite, diff_data (build_proxy_ui.sh)"; return 1; }
 	# the third-party crates by license tag, shipped beside LICENSE (the list in the
 	# tree stays when this fails)
 	# [sbom] the libpython the deb ships, from this host's Ubuntu package (its security updates)
@@ -1365,6 +1384,20 @@ publish_image() {
 		"$DIST/docker/publish.sh" "$DEB_V" \
 		|| { echo "  FAIL  image not published: docker/publish.sh exited $?"; return 1; }
 	echo "image=dbinvent/yt:$DEB_V" >> "$PUBLISHED_OUT"
+	trivy_badge
+}
+# [trivy-badge] The Trivy badge (the README's, dbinvent.com's) is this repository's trivy.yml
+# on dbinvent/yt:latest. Its daily schedule starts hours late on GitHub (2026-12-04: 9 h), so
+# a red one on the image before stayed red past the publish that fixed it. Started here on
+# the image just pushed, which passed the same scan in the security gate. One that does not
+# start is a WARN: the badge waits for the daily run.
+TRIVY_REPO="${TRIVY_REPO:-DBinvent/yt-cluster-tests}"
+trivy_badge() {
+	if gh workflow run trivy.yml -R "$TRIVY_REPO" --ref main >> "$LOGS/gha.log" 2>&1; then
+		echo "  OK    trivy badge: its scan started on dbinvent/yt:latest ($TRIVY_REPO)"
+	else
+		echo "  WARN  trivy badge: its scan not started ($LOGS/gha.log) - the badge waits for the daily run"
+	fi
 }
 # [sbom] each product's SBOMs and Trivy's result in its public repository: security.sh
 source "$HERE/security.sh"

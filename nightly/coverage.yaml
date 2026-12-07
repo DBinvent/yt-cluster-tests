@@ -5,30 +5,30 @@
 # than a whole run, or is outdated (new code passed since, and the newest run was all ok).
 # Only a green run counts. Rename or delete it and such a night measures again
 # (nightly/nightly.sh --coverage: now). ytserv's percent is the badge's.
-run: "20261128-040032"
-measured: "2026-11-28T07:40:33Z"
-version: {deb: "1.21.7", ytserv: "1.21.7"}
-source: "09e37df+dirty"
+run: "20261205-042014"
+measured: "2026-12-05T08:06:13Z"
+version: {deb: "1.21.11", ytserv: "1.21.11"}
+source: "bf4978a"
 result: pass
 suites: ["unit", "topology-1", "topology-2", "topology-3", "topology-4", "topology-py", "hier", "lxc", "llm", "topo", "topo-faults", "topo-membership", "rmc"]
-lines: {total: 102233, covered: 91500, percent: 89.5}
+lines: {total: 103969, covered: 93141, percent: 89.6}
 # percent of those lines each part ran: the unit tests, the suites together, each suite
 by:
-  "unit": 80.3
-  "e2e": 35.4
-  "hier": 17.6
-  "llm": 8.6
-  "lxc": 9.2
-  "rmc": 17.9
-  "topo-faults": 20.7
-  "topo-membership": 18.4
-  "topo": 20.9
+  "unit": 80.2
+  "e2e": 35.8
+  "hier": 17.5
+  "llm": 8.5
+  "lxc": 8.5
+  "rmc": 19.3
+  "topo-faults": 21.6
+  "topo-membership": 18.3
+  "topo": 20.8
   "topology-1": 15.3
   "topology-2": 18.7
-  "topology-3": 18.1
+  "topology-3": 18.0
   "topology-4": 16.5
-  "topology-py": 15.6
+  "topology-py": 15.5
 crates:
   - {name: "ytcluster-types", lines: 1122, percent: 94.7, unit: 90.6, e2e: 31.1}
-  - {name: "ytctl", lines: 27170, percent: 78.1, unit: 75.5, e2e: 9.4}
-  - {name: "ytserv", lines: 73941, percent: 93.6, unit: 82.0, e2e: 45.1}
+  - {name: "ytctl", lines: 27194, percent: 78.1, unit: 75.5, e2e: 9.5}
+  - {name: "ytserv", lines: 75653, percent: 93.6, unit: 81.8, e2e: 45.3}
