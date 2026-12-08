@@ -1,1 +1,1 @@
-1.21.9 - a schema roll's gate tested (38b_rollout.sh); a shard-only subterm (30b_shard_only.sh): no wait outside, amend, refusal
+1.21.10 - dependencies raised: schema_guard_tokio 2.6.2, signon 1.2.1, etcds 0.25.3
