@@ -10,8 +10,8 @@ path = "src/main.rs"
 
 [dependencies]
 # the published crates, as a user gets them
-etcds = { version = "0.25.3", features = ["approvals"] }
-signon = { version = "1.2.1", features = ["labac"] }
+etcds = { version = "0.25.4", features = ["approvals"] }
+signon = { version = "1.3.0", features = ["labac"] }
 etcd-client = "0.21"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres"] }
 tokio = { version = "1", features = ["full"] }
